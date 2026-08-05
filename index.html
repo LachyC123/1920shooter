@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RED LITURGY — КРАСНАЯ ЛИТУРГИЯ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23EFE6D2'/%3E%3Cpath d='M16 3 L19.5 12 L29 12 L21.5 18 L24.5 28 L16 22 L7.5 28 L10.5 18 L3 12 L12.5 12 Z' fill='%23C8281E'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="frame">
+  <canvas id="game"></canvas>
+
+  <!-- ============ HUD : pure typography, hard rules, diagonals ============ -->
+  <div id="hud">
+    <div id="vitals">
+      <div class="barLabel">ЖИЗНЬ <span class="lat">VITAE</span></div>
+      <div class="bar hpBar"><div id="hpFill" class="fill"></div></div>
+      <div class="barLabel">СИЛА <span class="lat">STAMINA</span></div>
+      <div class="bar stBar"><div id="stFill" class="fill"></div></div>
+    </div>
+    <div id="ritesBox">
+      <div class="ritesLabel">ОБРЯДЫ · RITES</div>
+      <div id="ritesText">0000</div>
+    </div>
+    <div id="ammoBox">
+      <span id="ammoBig">8</span><span id="ammoMax">/ 8</span>
+      <div class="ammoLabel">ПАТРОНЫ</div>
+    </div>
+    <div id="bossHud" class="hidden">
+      <div id="bossName">ЧУГУННЫЙ ПРОРОК — THE CAST-IRON PROPHET <span id="bossPhase">I</span></div>
+      <div class="bar bossBar"><div id="bossFill" class="fill"></div></div>
+    </div>
+    <div id="toast"></div>
+  </div>
+
+  <div id="reticle"></div>
+
+  <!-- ============ Screens ============ -->
+  <div id="startScreen" class="screen">
+    <div class="poster">
+      <div class="wedge"></div>
+      <h1><span class="t1">RED</span><span class="t2">LITURGY</span></h1>
+      <div class="sub">КРАСНАЯ ЛИТУРГИЯ · A RITE OF IRON IN FIVE INKS</div>
+      <div class="rule"></div>
+      <div class="controls">
+        <div><b>A / D</b> MOVE &nbsp;·&nbsp; <b>W / SPACE</b> JUMP &nbsp;·&nbsp; <b>MOUSE</b> AIM + FIRE</div>
+        <div><b>SHIFT</b> DASH (8 i-frames) &nbsp;·&nbsp; <b>F / RMB</b> PARRY &nbsp;·&nbsp; <b>R</b> RELOAD &nbsp;·&nbsp; <b>E</b> RITE AT SHRINE</div>
+        <div class="dim">STAMINA GOVERNS DASH · PARRY · RELOAD-CANCEL — NEVER THE TRIGGER.</div>
+        <div class="dim">DEATH DROPS YOUR RITES WHERE YOU FELL. RETURN, OR LOSE THEM FOREVER.</div>
+      </div>
+      <button id="startBtn">НАЧАТЬ — BEGIN THE RITE</button>
+    </div>
+  </div>
+
+  <div id="deathScreen" class="screen hidden">
+    <div class="poster deathPoster">
+      <h1 class="deathTitle">ОТПЕВАН</h1>
+      <div class="sub">YOU ARE UNSANCTIFIED — <span id="deathRites">0</span> RITES LEFT AT THE SITE</div>
+      <div class="rule"></div>
+      <button id="reviveBtn">ВОССТАТЬ — RISE AT THE SHRINE</button>
+    </div>
+  </div>
+
+  <div id="winScreen" class="screen hidden">
+    <div class="poster winPoster">
+      <h1 class="winTitle">ПОБЕДА</h1>
+      <div class="sub">THE PROPHET IS PULPED — THE PRESS RUNS RED NO MORE</div>
+      <div class="rule"></div>
+      <button id="restartBtn">ПЕЧАТАТЬ СНОВА — PRINT ANOTHER RUN</button>
+    </div>
+  </div>
+
+  <!-- ============ Touch controls ============ -->
+  <div id="touchLayer">
+    <div id="stickL" class="stick"><div class="nub"></div></div>
+    <div id="stickR" class="stick"><div class="nub"></div></div>
+    <div id="touchButtons">
+      <button id="btnJump" class="tbtn">ПРЫЖ<br>JUMP</button>
+      <button id="btnDash" class="tbtn">РЫВОК<br>DASH</button>
+      <button id="btnParry" class="tbtn">ЩИТ<br>PARRY</button>
+      <button id="btnReload" class="tbtn">ЗАРЯД<br>RELOAD</button>
+      <button id="btnInteract" class="tbtn">ОБРЯД<br>RITE</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/palette.js"></script>
+<script src="js/riso.js"></script>
+<script src="js/input.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

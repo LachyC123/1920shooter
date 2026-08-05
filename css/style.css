@@ -1,0 +1,336 @@
+/* RED LITURGY — typographic constructivist UI.
+   Heavy condensed sans, hard rules, stencil numerals, diagonal banners.
+   No rounded rectangles. No drop shadows. No glow. */
+
+:root {
+  --bone: #EFE6D2;
+  --ink: #14110F;
+  --blood: #C8281E;
+  --cyan: #2E8C9E;
+  --ochre: #D9A227;
+  --heavy: "Archivo Black", "Arial Black", Haettenschweiler, "Arial Narrow Bold", Impact, sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; border-radius: 0 !important; }
+
+html, body {
+  height: 100%;
+  background: var(--ink);
+  overflow: hidden;
+  font-family: var(--heavy);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#frame {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas#game {
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  image-rendering: auto;
+  cursor: none;
+  background: var(--bone);
+}
+
+.hidden { display: none !important; }
+
+/* ---------------- HUD ---------------- */
+#hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  margin: auto;
+}
+
+#vitals {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  padding: 10px 26px 12px 18px;
+  background: var(--bone);
+  border-right: 5px solid var(--ink);
+  border-bottom: 5px solid var(--ink);
+  transform: skewX(-8deg) translateX(-8px);
+}
+#vitals > * { transform: skewX(8deg); }
+
+.barLabel {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--ink);
+  margin: 3px 0 2px;
+}
+.barLabel .lat { color: var(--blood); font-size: 9px; }
+
+.bar {
+  width: 240px;
+  height: 14px;
+  background: var(--bone);
+  border: 3px solid var(--ink);
+  position: relative;
+  overflow: hidden;
+}
+.bar .fill {
+  height: 100%;
+  width: 100%;
+  transition: width 90ms steps(6);
+}
+/* fills are hatched, not flat — hard-stop stripes, no gradient blends */
+.hpBar .fill {
+  background: repeating-linear-gradient(-45deg,
+    var(--blood) 0 5px, var(--ink) 5px 6px);
+}
+.stBar .fill {
+  background: repeating-linear-gradient(-45deg,
+    var(--cyan) 0 5px, var(--ink) 5px 6px);
+}
+.stBar.fail { border-color: var(--blood); }
+.stBar.fail .fill { background: var(--blood); }
+
+#ritesBox {
+  position: absolute;
+  top: 18px;
+  right: 0;
+  text-align: right;
+  background: var(--ink);
+  color: var(--bone);
+  padding: 8px 18px 10px 26px;
+  border-left: 5px solid var(--blood);
+  transform: skewX(-8deg) translateX(8px);
+}
+#ritesBox > * { transform: skewX(8deg); }
+.ritesLabel { font-size: 10px; letter-spacing: 3px; color: var(--ochre); }
+#ritesText {
+  font-size: 34px;
+  letter-spacing: 4px;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+#ammoBox {
+  position: absolute;
+  bottom: 20px;
+  left: 22px;
+  color: var(--ink);
+  background: var(--bone);
+  padding: 4px 22px 8px 14px;
+  border-top: 5px solid var(--blood);
+  border-right: 5px solid var(--ink);
+  transform: rotate(-2deg);
+}
+#ammoBig {
+  font-size: 58px;
+  line-height: 0.9;
+  letter-spacing: 2px;
+  color: var(--ink);
+  /* stencil slice through the numerals */
+  background: linear-gradient(to bottom, var(--ink) 0 46%, transparent 46% 54%, var(--ink) 54% 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+#ammoMax { font-size: 20px; color: var(--blood); margin-left: 6px; }
+.ammoLabel { font-size: 10px; letter-spacing: 4px; color: var(--ink); }
+
+#bossHud {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%) skewX(-6deg);
+  width: 56%;
+  background: var(--ink);
+  padding: 8px 16px 12px;
+  border-left: 6px solid var(--blood);
+  border-right: 6px solid var(--blood);
+}
+#bossName {
+  color: var(--bone);
+  font-size: 12px;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+  transform: skewX(6deg);
+}
+#bossPhase { color: var(--blood); font-size: 15px; margin-left: 10px; }
+.bossBar { width: 100%; border-color: var(--bone); height: 12px; background: var(--ink); }
+.bossBar .fill {
+  background: repeating-linear-gradient(-45deg,
+    var(--blood) 0 6px, var(--ink) 6px 7px);
+}
+
+#toast {
+  position: absolute;
+  top: 17%;
+  left: 50%;
+  transform: translateX(-50%) skewX(-10deg) scaleY(0);
+  background: var(--blood);
+  color: var(--bone);
+  font-size: 22px;
+  letter-spacing: 3px;
+  padding: 10px 40px;
+  border-top: 4px solid var(--ink);
+  border-bottom: 4px solid var(--ink);
+  transition: transform 120ms steps(4);
+  white-space: nowrap;
+}
+#toast.show { transform: translateX(-50%) skewX(-10deg) scaleY(1); }
+
+#reticle {
+  position: fixed;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  pointer-events: none;
+  display: none;
+  background:
+    linear-gradient(var(--blood), var(--blood)) 50% 0 / 3px 8px no-repeat,
+    linear-gradient(var(--blood), var(--blood)) 50% 100% / 3px 8px no-repeat,
+    linear-gradient(var(--blood), var(--blood)) 0 50% / 8px 3px no-repeat,
+    linear-gradient(var(--blood), var(--blood)) 100% 50% / 8px 3px no-repeat;
+}
+
+/* ---------------- Screens ---------------- */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 17, 15, 0.55);
+  z-index: 10;
+}
+
+.poster {
+  position: relative;
+  background: var(--bone);
+  color: var(--ink);
+  padding: 46px 60px 40px;
+  border: 6px solid var(--ink);
+  max-width: 640px;
+  text-align: center;
+  overflow: hidden;
+}
+.poster .wedge {
+  position: absolute;
+  top: -60px;
+  right: -80px;
+  width: 300px;
+  height: 220px;
+  background: var(--blood);
+  transform: rotate(24deg);
+  z-index: 0;
+}
+.poster > *:not(.wedge) { position: relative; z-index: 1; }
+
+.poster h1 {
+  font-size: 88px;
+  line-height: 0.86;
+  letter-spacing: 2px;
+}
+.poster h1 .t1 { display: block; color: var(--blood); transform: rotate(-3deg); }
+.poster h1 .t2 { display: block; color: var(--ink); transform: rotate(-3deg) translateX(14px); }
+
+.sub {
+  margin-top: 14px;
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--cyan);
+}
+
+.rule {
+  height: 5px;
+  background: var(--ink);
+  margin: 18px 0;
+  transform: skewX(-30deg);
+}
+
+.controls { font-size: 12px; line-height: 2; letter-spacing: 1px; }
+.controls b { color: var(--blood); }
+.controls .dim { color: var(--cyan); font-size: 10px; letter-spacing: 2px; }
+
+.poster button {
+  margin-top: 22px;
+  font-family: var(--heavy);
+  font-size: 18px;
+  letter-spacing: 2px;
+  background: var(--blood);
+  color: var(--bone);
+  border: 4px solid var(--ink);
+  padding: 14px 42px;
+  cursor: pointer;
+  transform: skewX(-8deg);
+}
+.poster button:hover { background: var(--ink); color: var(--ochre); }
+
+.deathPoster { border-color: var(--blood); background: var(--ink); color: var(--bone); }
+.deathTitle { color: var(--blood); font-size: 96px; transform: rotate(-2deg); }
+.deathPoster .sub { color: var(--ochre); }
+.deathPoster .rule { background: var(--blood); }
+
+.winTitle { color: var(--blood); font-size: 96px; transform: rotate(-2deg); }
+.winPoster { border-color: var(--ochre); }
+
+/* ---------------- Touch ---------------- */
+#touchLayer {
+  position: fixed;
+  inset: 0;
+  display: none;
+  z-index: 5;
+}
+@media (pointer: coarse) {
+  #touchLayer { display: block; }
+  #reticle { display: none !important; }
+}
+body.touch-mode #touchLayer { display: block; }
+
+.stick {
+  position: fixed;
+  width: 120px;
+  height: 120px;
+  border: 3px solid var(--bone);
+  background: rgba(20, 17, 15, 0.25);
+  transform: rotate(45deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.stick.live { opacity: 0.8; }
+.stick .nub {
+  position: absolute;
+  left: 34px;
+  top: 34px;
+  width: 52px;
+  height: 52px;
+  background: var(--blood);
+  border: 3px solid var(--bone);
+}
+
+#touchButtons {
+  position: fixed;
+  right: 12px;
+  bottom: 90px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+.tbtn {
+  pointer-events: auto;
+  font-family: var(--heavy);
+  font-size: 10px;
+  letter-spacing: 1px;
+  line-height: 1.2;
+  width: 74px;
+  height: 52px;
+  background: rgba(239, 230, 210, 0.85);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  transform: skewX(-8deg);
+}
+.tbtn.pressed { background: var(--blood); color: var(--bone); }
