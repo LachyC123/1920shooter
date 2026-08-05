@@ -78,10 +78,18 @@ class Platform extends GameObject {
     // slab: dense ink hatch, red top rule, ochre under-print offset
     Riso.rect('ochre', 0.5, this.x + 4, this.y + 4, this.width, this.height, 'hatch');
     Riso.rect('ink', 0.9, this.x, this.y, this.width, this.height, 'dot');
-    Riso.rect('blood', 0.95, this.x, this.y, this.width, 3);
-    // rivet marks
+    // the red rule breaks where the press skipped
+    const s = this.seed;
+    const gapX = this.x + (s * 73 % (this.width - 30)) + 8;
+    Riso.rect('blood', 0.95, this.x, this.y, gapX - this.x, 3);
+    Riso.rect('blood', 0.95, gapX + 14 + (s * 7 % 9), this.y, this.x + this.width - gapX - 14, 3);
+    // chipped corners and edge nicks — no slab came off the form clean
     const c = Riso.L('bone');
     c.fillStyle = PAL.bone;
+    if ((s * 10 | 0) % 3 !== 0) c.fillRect(this.x - 1, this.y - 1, 4 + s * 2 % 5, 4);
+    if ((s * 10 | 0) % 4 !== 1) c.fillRect(this.x + this.width - 5 - (s * 3 % 4), this.y + this.height - 4, 6, 5);
+    c.fillRect(this.x + (s * 131 % (this.width - 20)) + 10, this.y + this.height - 2, 5 + s % 6, 3);
+    // rivet marks
     for (let rx = this.x + 10; rx < this.x + this.width - 6; rx += 34) {
       c.fillRect(rx, this.y + this.height / 2 - 1.5, 3, 3);
     }
@@ -226,14 +234,14 @@ const Level = {
 
   platforms() {
     const specs = [
-      [300, 500, 170, 18], [560, 428, 140, 18], [780, 498, 200, 18],
-      [1090, 468, 180, 18], [1330, 378, 140, 18], [1570, 478, 220, 18],
-      [1910, 408, 160, 18], [2150, 498, 180, 18], [2410, 428, 180, 18],
-      [2690, 358, 160, 18], [2930, 468, 200, 18], [3210, 418, 180, 18],
-      [3490, 488, 160, 18], [3770, 398, 220, 18], [4070, 468, 180, 18],
-      [4330, 400, 150, 18],
+      [300, 500, 174, 20], [548, 424, 132, 16], [792, 502, 216, 18],
+      [1082, 464, 168, 22], [1338, 374, 126, 16], [1556, 481, 238, 18],
+      [1922, 404, 148, 20], [2138, 502, 194, 16], [2422, 431, 170, 18],
+      [2678, 354, 152, 16], [2942, 471, 212, 22], [3196, 414, 186, 18],
+      [3502, 492, 148, 16], [3758, 394, 234, 20], [4082, 464, 166, 18],
+      [4318, 397, 158, 16],
       // boss arena side platforms
-      [4820, 460, 190, 18], [5980, 460, 190, 18], [5350, 380, 240, 18]
+      [4812, 462, 198, 20], [5992, 458, 182, 18], [5338, 377, 252, 22]
     ];
     return specs.map(s => new Platform(...s));
   },
@@ -321,15 +329,15 @@ const Level = {
     gearAt(p2 + 900, 250, 46, gt);
     gearAt(p2 + 2250, 210, 36, -gt * 1.4);
     gearAt(p2 + 3480, 190, 52, gt * 0.8);
-    // agit banners strung high
-    const banner = (x, y, w, txt) => {
-      Riso.poly('blood', 0.82, [[x, y], [x + w, y - 14], [x + w, y + 48], [x, y + 66]]);
-      Riso.text('bone', 1, txt, x + w / 2, y + 34, 26, { align: 'center', rot: -0.045 });
+    // agit banners strung high — each hangs at its own angle
+    const banner = (x, y, w, txt, sag) => {
+      Riso.poly('blood', 0.82, [[x, y], [x + w, y - 14 - sag], [x + w, y + 48 - sag], [x, y + 66]]);
+      Riso.text('bone', 1, txt, x + w / 2, y + 34 - sag * 0.5, 26, { align: 'center', rot: -0.045 - sag * 0.004 });
       Riso.line('ink', x - 30, y - 8, x, y + 2, 3);
-      Riso.line('ink', x + w, y - 12, x + w + 30, y - 22, 3);
+      Riso.line('ink', x + w, y - 12 - sag, x + w + 30, y - 22 - sag, 3);
     };
-    banner(p2 + 640, 100, 250, 'СЛАВА ТРУДУ');
-    banner(p2 + 2540, 92, 250, 'ЖЕЛЕЗО И КРОВЬ');
+    banner(p2 + 640, 100, 250, 'СЛАВА ТРУДУ', 0);
+    banner(p2 + 2540, 92, 236, 'ЖЕЛЕЗО И КРОВЬ', 9);
     // boss arena backdrop: a red cathedral wedge, not a wall
     const aL = this.bossArena.left - 60, aR = this.bossArena.right + 60;
     Riso.poly('blood', 0.16, [[aL, g], [aL + 500, 0], [aR, 0], [aR, g]], 'hatch');
@@ -341,13 +349,16 @@ const Level = {
       Riso.poly('ink', 0.45, [[x, g], [x + 20, g], [x + 17, 60], [x + 3, 60]], 'hatch');
       Riso.rect('blood', 0.7, x - 4, 60, 28, 10);
     }
-    // ground slab
+    // ground slab; the red rule is a worn stripe, not an unbroken vector
     Riso.rect('ink', 0.88, -80, g, W + 160, 720 - g, 'dot');
-    Riso.rect('blood', 0.95, -80, g, W + 160, 4);
+    for (let x = -80; x < W + 160; x += 210) {
+      const wob = Math.sin(x * 0.7) * 30;
+      Riso.rect('blood', 0.95, x, g, 174 + wob, 4);
+    }
     Riso.rect('ochre', 0.4, -80, g + 10, W + 160, 26, 'hatch');
-    // foreground mile-marks
+    // foreground mile-marks, stamped a little crooked
     for (let x = 0; x < W; x += 400) {
-      Riso.text('bone', 1, String(x / 100 | 0).padStart(2, '0'), x, g + 58, 22);
+      Riso.text('bone', 1, String(x / 100 | 0).padStart(2, '0'), x, g + 58, 22, { rot: Math.sin(x * 1.7) * 0.05 });
     }
   }
 };

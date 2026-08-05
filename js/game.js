@@ -468,6 +468,8 @@ class Game {
   }
 }
 
-window.addEventListener('load', () => {
+window.addEventListener('load', async () => {
+  // make sure the display face is in before the first canvas text prints
+  try { await document.fonts.ready; } catch (e) { /* older browsers */ }
   new Game(document.getElementById('game'));
 });

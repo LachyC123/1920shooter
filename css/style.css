@@ -2,13 +2,30 @@
    Heavy condensed sans, hard rules, stencil numerals, diagonal banners.
    No rounded rectangles. No drop shadows. No glow. */
 
+/* Oswald Bold — SIL Open Font License, self-hosted so the type never
+   falls back to a default system face. */
+@font-face {
+  font-family: 'Oswald';
+  font-weight: 700;
+  font-display: block;
+  src: url('../fonts/oswald-700-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Oswald';
+  font-weight: 700;
+  font-display: block;
+  src: url('../fonts/oswald-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2191, U+2193;
+}
+
 :root {
   --bone: #EFE6D2;
   --ink: #14110F;
   --blood: #C8281E;
   --cyan: #2E8C9E;
   --ochre: #D9A227;
-  --heavy: "Archivo Black", "Arial Black", Haettenschweiler, "Arial Narrow Bold", Impact, sans-serif;
+  --heavy: "Oswald", "Arial Narrow Bold", Haettenschweiler, Impact, sans-serif;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; border-radius: 0 !important; }
@@ -216,11 +233,12 @@ canvas#game {
   max-width: 640px;
   text-align: center;
   overflow: hidden;
+  transform: rotate(-0.7deg);
 }
 .poster .wedge {
   position: absolute;
-  top: -60px;
-  right: -80px;
+  top: -110px;
+  right: -150px;
   width: 300px;
   height: 220px;
   background: var(--blood);

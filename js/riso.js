@@ -29,7 +29,14 @@ const Riso = {
     this.bakeGrain();
     this.bakeVignette();
     this.bakeBlots();
+    this.bakeWear();
+    this.wearDrift = { ink: 0, blood: 300, cyan: 700, ochre: 1000, bone: 500 };
+    this.pressPhase = Math.random() * 9;
   },
+
+  // Each ink gets its own screen angle, like a real colour separation —
+  // identical grid angles across plates is a dead giveaway of digital work.
+  screenAngle: { ink: 0, blood: -0.42, cyan: 0.35, ochre: -0.79, bone: 0.18 },
 
   // ---- pattern factory -----------------------------------------------------
   // Halftone: 45-degree rotated dot grid. Density 0..1 maps to dot coverage;
@@ -66,6 +73,9 @@ const Riso = {
       x.stroke();
     }
     const p = this.layers.ink.ctx.createPattern(c, 'repeat');
+    if (p.setTransform && typeof DOMMatrix !== 'undefined') {
+      p.setTransform(new DOMMatrix().rotate(this.screenAngle[ink] * 180 / Math.PI));
+    }
     this.pats[key] = p;
     return p;
   },
@@ -90,6 +100,7 @@ const Riso = {
       this.jitter.ink.ty *= 0.4;
     }
     for (const ink of ALL_INKS) {
+      this.wearDrift[ink] += dt * (2 + this.screenAngle[ink] * 3);
       const j = this.jitter[ink];
       j.x += (j.tx - j.x) * Math.min(1, dt * 22);
       j.y += (j.ty - j.y) * Math.min(1, dt * 22);
@@ -102,20 +113,32 @@ const Riso = {
 
   // Composite all ink layers onto the display canvas.
   compose(ctx) {
+    this.pressPhase += 0.008;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // paper
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(this.paperCanvas, 0, 0);
-    // spot inks, multiply, jittered
+    // spot inks, multiply, jittered, each pass at slightly uneven pressure
+    let n = 0;
     for (const ink of PRINT_ORDER) {
       const j = this.jitter[ink];
       ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = 0.9 + Math.sin(this.pressPhase * (1.1 + n * 0.37) + n * 2.4) * 0.06;
       ctx.drawImage(this.layers[ink].canvas, Math.round(j.x), Math.round(j.y));
+      n++;
     }
+    ctx.globalAlpha = 1;
     // bone knockout ink prints on top, opaque
     ctx.globalCompositeOperation = 'source-over';
     const jb = this.jitter.bone;
     ctx.drawImage(this.layers.bone.canvas, Math.round(jb.x), Math.round(jb.y));
+    // roller-wear streaks: bands of paper-coloured skip specks along the
+    // feed direction, drifting slowly as the drum turns
+    const off = (this.wearDrift.ink * 3) % this.W;
+    ctx.globalAlpha = 0.55;
+    ctx.drawImage(this.wearBoneCanvas, off - this.W, 0);
+    ctx.drawImage(this.wearBoneCanvas, off, 0);
+    ctx.globalAlpha = 1;
     // edge blots under the grain
     this.drawBlots(ctx);
     // paper grain + fibre speckle
@@ -200,7 +223,7 @@ const Riso = {
     c.save();
     c.translate(x, y);
     if (o.rot) c.rotate(o.rot);
-    c.font = '900 ' + size + 'px "Archivo Black","Arial Narrow",Impact,sans-serif';
+    c.font = '700 ' + size + 'px "Oswald","Arial Narrow Bold",Impact,sans-serif';
     c.textAlign = o.align || 'left';
     c.textBaseline = o.baseline || 'alphabetic';
     c.fillStyle = density >= 0.99 ? PAL[ink] : this.pat(ink, density, 'dot');
@@ -282,6 +305,32 @@ const Riso = {
       }
     }
     this.vignetteCanvas = c;
+  },
+
+  bakeWear() {
+    // sparse vertical bands of tiny erase-specks; alpha-only mask
+    const c = document.createElement('canvas');
+    c.width = this.W; c.height = this.H;
+    const x = c.getContext('2d');
+    x.fillStyle = '#000';
+    for (let b = 0; b < 9; b++) {
+      const bx = Math.random() * this.W;
+      const bw = 14 + Math.random() * 50;
+      const dens = 0.12 + Math.random() * 0.25;
+      const count = (bw * this.H * dens) / 14;
+      for (let i = 0; i < count; i++) {
+        const px = bx + (Math.random() + Math.random() - 1) * bw * 0.5;
+        const py = Math.random() * this.H;
+        x.globalAlpha = 0.3 + Math.random() * 0.6;
+        x.fillRect(px, py, 1 + Math.random() * 3, 1 + Math.random() * 5);
+      }
+    }
+    x.globalAlpha = 1;
+    // colorize to paper bone once, so composing costs a single draw
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = PAL.bone;
+    x.fillRect(0, 0, this.W, this.H);
+    this.wearBoneCanvas = c;
   },
 
   bakeBlots() {
