@@ -147,32 +147,77 @@ class Grunt extends Enemy {
   }
   draw() {
     const mid = this.cx, y = this.y, h = this.height;
+    const f = this.facing;
     const lean = this.windupLean();
+    const bone = Riso.L('bone');
+    bone.fillStyle = PAL.bone;
+    const step = Math.sin(this.x * 0.09) * 3; // stride offset from position
     Riso.poly('ochre', 0.4, [[mid - 12, y + 8], [mid + 12, y + 8], [mid + 14, y + h * 0.6], [mid - 14, y + h * 0.6]], 'hatch');
-    // legs
-    Riso.rect('ink', 0.92, mid - 11, y + h * 0.6, 8, h * 0.4);
-    Riso.rect('ink', 0.92, mid + 3, y + h * 0.6, 8, h * 0.4);
-    // trench coat block
+    // bedroll slung across the back
+    const brx = mid - f * 12;
+    Riso.poly('ochre', 0.85, [[brx - 4, y + h * 0.2], [brx + 4, y + h * 0.22], [brx + 3, y + h * 0.52], [brx - 5, y + h * 0.5]], 'hatch');
+    Riso.line('ink', brx - 4, y + h * 0.28, brx + 4, y + h * 0.3, 1.4);
+    Riso.line('ink', brx - 5, y + h * 0.42, brx + 3, y + h * 0.44, 1.4);
+    // legs with puttee wraps
+    Riso.poly('ink', 0.92, [[mid - 11 + step, y + h * 0.6], [mid - 3 + step, y + h * 0.6], [mid - 2 + step, y + h], [mid - 12 + step, y + h]]);
+    Riso.poly('ink', 0.92, [[mid + 3 - step, y + h * 0.6], [mid + 11 - step, y + h * 0.6], [mid + 12 - step, y + h], [mid + 2 - step, y + h]]);
+    bone.fillRect(mid - 11 + step, y + h * 0.82, 8, 1.2);
+    bone.fillRect(mid + 3 - step, y + h * 0.84, 8, 1.2);
+    bone.fillRect(mid - 11 + step, y + h * 0.88, 8, 1.2);
+    // trench coat block, skirt flared
     Riso.poly('ink', 0.92, [
       [mid - 13 + lean, y + h * 0.16], [mid + 13 + lean, y + h * 0.16],
-      [mid + 15, y + h * 0.64], [mid - 15, y + h * 0.64]
+      [mid + 16, y + h * 0.64], [mid - 16, y + h * 0.64]
     ]);
-    // pointed helmet
+    // cross-strap and cartridge pouch on the belt
+    Riso.poly('blood', 0.85, [
+      [mid - 11 + lean, y + h * 0.18], [mid - 6 + lean, y + h * 0.17],
+      [mid + 12, y + h * 0.44], [mid + 7, y + h * 0.46]
+    ]);
+    Riso.rect('ink', 0.95, mid - 14, y + h * 0.46, 28, 3.4);
+    Riso.rect('ochre', 0.9, mid + f * 6 - 3, y + h * 0.44, 7, 6);
+    // coat carve: centre placket + hem
+    bone.fillRect(mid + f * 2, y + h * 0.22, 1.2, h * 0.24);
+    bone.fillRect(mid - 13, y + h * 0.62, 26, 1);
+    // head under a budenovka: tall felt point folded slightly back
+    bone.fillRect(mid - 4 + lean + f * 2, y + h * 0.1, 8, 3); // face slit
     Riso.poly('ink', 0.92, [
-      [mid - 9 + lean, y + h * 0.16], [mid + 9 + lean, y + h * 0.16], [mid + lean, y - 4]
+      [mid - 9 + lean, y + h * 0.16], [mid + 9 + lean, y + h * 0.16],
+      [mid + 8 + lean, y + h * 0.06], [mid + 1 + lean - f * 3, y - 7],
+      [mid - 6 + lean, y + h * 0.05]
     ]);
-    Riso.rect('blood', 0.9, mid - 9 + lean, y + h * 0.1, 18, 3);
-    // rifle
+    Riso.star('blood', 0.95, mid + lean, y + h * 0.09, 3.4, 5, 0);
+    // ear flaps tied under the chin
+    Riso.line('ink', mid - 7 + lean, y + h * 0.14, mid - 5 + lean, y + h * 0.19, 2);
+    // rifle with fixed bayonet
     const a = this.telegraphing() || this.state === 'attack'
       ? Math.atan2((G.player ? G.player.cy : this.cy) - this.cy, (G.player ? G.player.cx : 0) - this.cx)
-      : (this.facing > 0 ? 0 : Math.PI);
+      : (this.facing > 0 ? 0.08 : Math.PI - 0.08);
     const c = Riso.L('ink');
     c.save();
     c.translate(mid, y + h * 0.34);
     c.rotate(a);
     c.fillStyle = Riso.pat('ink', 0.95, 'dot');
-    c.fillRect(0, -2.4, 30, 4.8);
+    c.fillRect(-4, -2.2, 30, 4.4);
+    c.fillRect(24, -1.2, 6, 2.4);
     c.restore();
+    const co = Riso.L('ochre');
+    co.save();
+    co.translate(mid, y + h * 0.34);
+    co.rotate(a);
+    co.fillStyle = PAL.ochre;
+    co.beginPath(); // wooden stock
+    co.moveTo(-4, -2.2); co.lineTo(-10, 0); co.lineTo(-10, 3.4); co.lineTo(-2, 2.2);
+    co.closePath(); co.fill();
+    co.restore();
+    bone.save();
+    bone.translate(mid, y + h * 0.34);
+    bone.rotate(a);
+    bone.fillStyle = PAL.bone;
+    bone.beginPath(); // bayonet spike
+    bone.moveTo(30, -1.4); bone.lineTo(37, -0.2); bone.lineTo(30, 1);
+    bone.closePath(); bone.fill();
+    bone.restore();
     this.drawTelegraph();
     this.drawHpPip();
   }
@@ -234,41 +279,80 @@ class Cleaver extends Enemy {
   }
   draw() {
     const mid = this.cx, y = this.y, h = this.height;
+    const f = this.facing;
     const lean = this.windupLean() * 1.6;
+    const bone = Riso.L('bone');
+    bone.fillStyle = PAL.bone;
     Riso.poly('blood', 0.35, [[mid - 15, y + 10], [mid + 15, y + 10], [mid + 18, y + h * 0.66], [mid - 18, y + h * 0.66]], 'hatch');
-    // wide stance legs
-    Riso.poly('ink', 0.93, [[mid - 16, y + h], [mid - 6, y + h * 0.6], [mid + 1, y + h * 0.6], [mid - 8, y + h]]);
-    Riso.poly('ink', 0.93, [[mid + 16, y + h], [mid + 6, y + h * 0.6], [mid - 1, y + h * 0.6], [mid + 8, y + h]]);
-    // bull torso — heavy trapezoid
+    // wide stance legs with cleated boots
+    Riso.poly('ink', 0.93, [[mid - 17, y + h], [mid - 7, y + h * 0.6], [mid + 1, y + h * 0.6], [mid - 8, y + h]]);
+    Riso.poly('ink', 0.93, [[mid + 17, y + h], [mid + 7, y + h * 0.6], [mid - 1, y + h * 0.6], [mid + 8, y + h]]);
+    Riso.rect('ink', 0.93, mid - 20, y + h - 4, 10, 4);
+    Riso.rect('ink', 0.93, mid + 10, y + h - 4, 10, 4);
+    bone.fillRect(mid - 18, y + h - 2.4, 7, 1.2); // cleat glints
+    bone.fillRect(mid + 12, y + h - 2.4, 7, 1.2);
+    // bull torso — heavy trapezoid, one shoulder bigger than the other
     Riso.poly('ink', 0.93, [
       [mid - 18 + lean, y + h * 0.14], [mid + 18 + lean, y + h * 0.14],
       [mid + 14, y + h * 0.66], [mid - 14, y + h * 0.66]
     ]);
-    // butcher apron mark
-    Riso.poly('ochre', 0.8, [[mid - 7 + lean, y + h * 0.3], [mid + 7 + lean, y + h * 0.3], [mid + 5, y + h * 0.6], [mid - 5, y + h * 0.6]], 'hatch');
-    // flat head block
-    Riso.rect('ink', 0.93, mid - 8 + lean * 1.2, y - 2, 16, h * 0.16);
-    Riso.rect('blood', 0.9, mid - 8 + lean * 1.2, y + 2, 16, 3);
-    // the cleaver: swings from cocked to slammed
+    Riso.poly('ink', 0.93, [ // overdeveloped cleaver-arm shoulder
+      [mid + f * 10 + lean, y + h * 0.1], [mid + f * 22 + lean, y + h * 0.16],
+      [mid + f * 20, y + h * 0.34], [mid + f * 8 + lean, y + h * 0.26]
+    ]);
+    // leather apron, spattered, with crossed back-straps
+    Riso.poly('ochre', 0.8, [[mid - 8 + lean, y + h * 0.26], [mid + 8 + lean, y + h * 0.26], [mid + 6, y + h * 0.64], [mid - 6, y + h * 0.64]], 'hatch');
+    Riso.line('ink', mid - 8 + lean, y + h * 0.26, mid - 3 + lean, y + h * 0.2, 2);
+    Riso.line('ink', mid + 8 + lean, y + h * 0.26, mid + 3 + lean, y + h * 0.2, 2);
+    // old ink spatter on the apron
+    const csp = Riso.L('cyan');
+    csp.fillStyle = PAL.cyan;
+    csp.fillRect(mid - 3 + lean, y + h * 0.34, 2.4, 2.4);
+    csp.fillRect(mid + 2 + lean, y + h * 0.45, 1.8, 1.8);
+    csp.fillRect(mid - 1 + lean, y + h * 0.55, 2, 2);
+    // chain of hooks at the belt
+    for (let i = 0; i < 3; i++) {
+      Riso.circle('ochre', 0.9, mid - f * (6 + i * 5), y + h * (0.62 + (i % 2) * 0.02), 1.8);
+    }
+    // executioner hood: full head sack with a single red eye slit
+    Riso.poly('ink', 0.93, [
+      [mid - 9 + lean * 1.2, y + h * 0.16], [mid + 9 + lean * 1.2, y + h * 0.16],
+      [mid + 8 + lean * 1.2, y - 3], [mid - 6 + lean * 1.2, y - 5]
+    ]);
+    Riso.rect('blood', 0.95, mid - 5 + lean * 1.2 + f * 3, y + h * 0.05, 8, 2.6);
+    // hood stitch carve
+    bone.fillRect(mid - 2 + lean * 1.2, y - 3, 1, h * 0.1);
+    // the cleaver: swings from cocked to slammed; notched blade, riveted haft
     const cocked = this.telegraphing();
     const swing = this.swingT > 0 ? 1 - this.swingT / 0.18 : 0;
-    const ca = cocked ? -this.facing * 2.2 : (swing > 0 ? -this.facing * 2.2 + this.facing * swing * 3.4 : -this.facing * 0.7);
+    const ca = cocked ? -f * 2.2 : (swing > 0 ? -f * 2.2 + f * swing * 3.4 : -f * 0.7);
     const c = Riso.L('ink');
     c.save();
-    c.translate(mid + this.facing * 12, y + h * 0.3);
+    c.translate(mid + f * 12, y + h * 0.3);
     c.rotate(ca);
     c.fillStyle = Riso.pat('ink', 0.95, 'dot');
-    c.fillRect(-2, -34, 4, 34);            // haft
+    c.fillRect(-2.4, -36, 4.8, 36);            // haft
+    c.fillRect(-4, -6, 8, 4);                  // pommel wrap
     c.restore();
     const cb = Riso.L('blood');
     cb.save();
-    cb.translate(mid + this.facing * 12, y + h * 0.3);
+    cb.translate(mid + f * 12, y + h * 0.3);
     cb.rotate(ca);
     cb.fillStyle = Riso.pat('blood', 0.88, 'dot');
     cb.beginPath();
-    cb.moveTo(-2, -34); cb.lineTo(20, -34); cb.lineTo(26, -16); cb.lineTo(2, -16);
+    cb.moveTo(-2, -36); cb.lineTo(22, -36); cb.lineTo(28, -14); cb.lineTo(2, -16);
     cb.closePath(); cb.fill();
     cb.restore();
+    bone.save();
+    bone.translate(mid + f * 12, y + h * 0.3);
+    bone.rotate(ca);
+    bone.fillStyle = PAL.bone;
+    bone.fillRect(4, -33, 2, 2);               // blade rivets
+    bone.fillRect(12, -32, 2, 2);
+    bone.beginPath();                          // edge notch
+    bone.moveTo(24, -18); bone.lineTo(27, -15.4); bone.lineTo(21, -15.8);
+    bone.closePath(); bone.fill();
+    bone.restore();
     this.drawTelegraph();
     this.drawHpPip();
   }
@@ -329,24 +413,61 @@ class Sniper extends Enemy {
   }
   draw() {
     const mid = this.cx, y = this.y, h = this.height;
-    // kneeling silhouette
+    const f = this.facing;
+    const bone = Riso.L('bone');
+    bone.fillStyle = PAL.bone;
+    // kneeling silhouette wrapped in a ragged greatcape
     Riso.poly('cyan', 0.4, [[mid - 12, y + 8], [mid + 12, y + 8], [mid + 13, y + h], [mid - 13, y + h]], 'hatch');
     Riso.poly('ink', 0.92, [
       [mid - 12, y + h], [mid + 12, y + h], [mid + 10, y + h * 0.5],
       [mid + 6, y + h * 0.22], [mid - 8, y + h * 0.22], [mid - 12, y + h * 0.6]
     ]);
-    // hooded head
-    Riso.poly('ink', 0.92, [[mid - 7, y + h * 0.22], [mid + 7, y + h * 0.22], [mid + 4, y], [mid - 6, y + 4]]);
-    Riso.rect('cyan', 0.85, mid - 4, y + h * 0.12, 8, 3); // visor slit
-    // long rifle
+    // cape drape trailing behind, torn hem
+    Riso.poly('ink', 0.9, [
+      [mid - f * 8, y + h * 0.24], [mid - f * 16, y + h * 0.5],
+      [mid - f * 18, y + h], [mid - f * 13, y + h * 0.92], [mid - f * 14, y + h],
+      [mid - f * 9, y + h * 0.94], [mid - f * 8, y + h]
+    ]);
+    // kneeling shin carve + boot
+    bone.fillRect(mid - 6, y + h * 0.78, 14, 1.2);
+    Riso.rect('ink', 0.93, mid + f * 6, y + h - 5, 9, 5);
+    // ammo pouch and three long cartridges laid out on the ground
+    Riso.rect('ochre', 0.9, mid - f * 4 - 3, y + h * 0.55, 7, 5);
+    for (let i = 0; i < 3; i++) {
+      Riso.rect('ochre', 0.95, mid + f * (14 + i * 5), y + h - 3, 4, 1.8);
+    }
+    // hooded head, deep cowl; cyan optic slit
+    Riso.poly('ink', 0.92, [[mid - 7, y + h * 0.22], [mid + 7, y + h * 0.22], [mid + 6, y - 2], [mid - 8, y + 3]]);
+    Riso.poly('ink', 0.92, [[mid - 8, y + 3], [mid - 11, y + h * 0.14], [mid - 7, y + h * 0.22]]); // cowl fold
+    Riso.rect('cyan', 0.85, mid - 4 + f * 2, y + h * 0.12, 8, 3); // visor slit
+    bone.fillRect(mid - 4 + f * 2, y + h * 0.12, 2, 3); // slit glint
+    // long rifle on a bipod
+    const ra = this.state === 'windup' ? this.aimA : (f > 0 ? -0.06 : Math.PI + 0.06);
     const c = Riso.L('ink');
     c.save();
     c.translate(mid, y + h * 0.3);
-    c.rotate(this.state === 'windup' ? this.aimA : (this.facing > 0 ? -0.06 : Math.PI + 0.06));
+    c.rotate(ra);
     c.fillStyle = Riso.pat('ink', 0.95, 'dot');
-    c.fillRect(0, -2, 44, 4);
-    c.fillRect(30, -5, 8, 3); // scope
+    c.fillRect(-8, -2, 52, 4);
+    c.fillRect(44, -2.8, 5, 1.6);   // muzzle brake
+    c.fillRect(26, -6, 10, 3.4);    // scope body
+    c.strokeStyle = PAL.ink;
+    c.lineWidth = 1.6;
+    c.beginPath();                  // bipod legs
+    c.moveTo(34, 2); c.lineTo(30, 12);
+    c.moveTo(34, 2); c.lineTo(39, 12);
+    c.stroke();
     c.restore();
+    const co2 = Riso.L('ochre');
+    co2.save();
+    co2.translate(mid, y + h * 0.3);
+    co2.rotate(ra);
+    co2.fillStyle = PAL.ochre;
+    co2.fillRect(34, -5.4, 2.4, 2.2); // scope lens
+    co2.beginPath();                  // cheek stock
+    co2.moveTo(-8, -2); co2.lineTo(-14, 1); co2.lineTo(-14, 3.6); co2.lineTo(-6, 2);
+    co2.closePath(); co2.fill();
+    co2.restore();
     // telegraph: the dashed kill-line, blinking faster as it locks
     if (this.state === 'windup') {
       const lock = this.stateT <= 0.3;
@@ -415,19 +536,54 @@ class Bomber extends Enemy {
   draw() {
     const x = this.x, y = this.y, w = this.width, h = this.height;
     const mid = this.cx;
+    const f = this.facing;
+    const bone = Riso.L('bone');
+    bone.fillStyle = PAL.bone;
     // ochre gasbag under-print
     Riso.poly('ochre', 0.55, [[x + 4, y + 4], [x + w - 4, y + 4], [x + w + 6, y + h / 2], [x + w - 4, y + h - 8], [x + 4, y + h - 8], [x - 6, y + h / 2]], 'hatch');
-    // hull: riveted hexagon
+    // hull: riveted hexagon with panel seams
     Riso.poly('ink', 0.9, [[x, y + h / 2], [x + 8, y], [x + w - 8, y], [x + w, y + h / 2], [x + w - 8, y + h - 6], [x + 8, y + h - 6]]);
-    // gondola
-    Riso.rect('ink', 0.9, mid - 8, y + h - 6, 16, 8);
-    // red prop discs
-    Riso.circle('blood', 0.7, x - 4, y + h / 2, 7 + Math.sin(this.t * 26) * 2);
-    Riso.circle('blood', 0.7, x + w + 4, y + h / 2, 7 + Math.cos(this.t * 26) * 2);
-    // bone rivet dots
-    const c = Riso.L('bone');
-    c.fillStyle = PAL.bone;
-    for (let i = 0; i < 4; i++) c.fillRect(x + 10 + i * 12, y + 6, 2.5, 2.5);
+    for (let i = 1; i < 4; i++) {
+      bone.fillRect(x + 8 + i * (w - 16) / 4, y + 3, 1, h - 11); // panel seams
+    }
+    for (let i = 0; i < 6; i++) bone.fillRect(x + 8 + i * (w - 18) / 5, y + 5, 2, 2); // rivet row
+    for (let i = 0; i < 6; i++) bone.fillRect(x + 10 + i * (w - 18) / 5, y + h - 11, 2, 2);
+    // tail fins on the trailing end
+    const tx = mid - f * (w / 2 + 2);
+    Riso.poly('ink', 0.9, [[tx, y + h * 0.28], [tx - f * 12, y - 4], [tx - f * 4, y + h * 0.34]]);
+    Riso.poly('ink', 0.9, [[tx, y + h * 0.6], [tx - f * 12, y + h + 2], [tx - f * 4, y + h * 0.52]]);
+    Riso.poly('blood', 0.85, [[tx - f * 2, y + h * 0.34], [tx - f * 12, y + h * 0.44], [tx - f * 2, y + h * 0.52]]);
+    // red star roundel amidships
+    Riso.circle('bone', 1, mid + f * 6, y + h * 0.4, 6.5);
+    Riso.star('blood', 0.95, mid + f * 6, y + h * 0.4, 5.4, 5, 0.3);
+    // gondola with lit window slits and a bomb in the rack
+    Riso.rect('ink', 0.9, mid - 10, y + h - 7, 20, 9);
+    for (let i = 0; i < 3; i++) Riso.rect('ochre', 0.95, mid - 7 + i * 6, y + h - 4.6, 3, 2.4);
+    Riso.rect('ink', 0.92, mid - 3.4, y + h + 2, 6.8, 5); // racked bomb
+    Riso.line('blood', mid, y + h + 2, mid + 2, y + h, 1.6);
+    // prop discs with motion spokes
+    const spin = this.t * 26;
+    for (const px of [x - 4, x + w + 4]) {
+      Riso.circle('blood', 0.55, px, y + h / 2, 8);
+      const c2 = Riso.L('ink');
+      c2.strokeStyle = PAL.ink;
+      c2.lineWidth = 1.4;
+      c2.beginPath();
+      for (let s = 0; s < 3; s++) {
+        const a2 = spin + s * Math.PI * 2 / 3;
+        c2.moveTo(px, y + h / 2);
+        c2.lineTo(px + Math.cos(a2) * 8, y + h / 2 + Math.sin(a2) * 8);
+      }
+      c2.stroke();
+    }
+    // dangling mooring line, swinging with drift
+    const c3 = Riso.L('ink');
+    c3.strokeStyle = PAL.ink;
+    c3.lineWidth = 1.4;
+    c3.beginPath();
+    c3.moveTo(mid - f * 16, y + h - 4);
+    c3.quadraticCurveTo(mid - f * 18 - this.vx * 0.06, y + h + 10, mid - f * 14 - this.vx * 0.12, y + h + 20);
+    c3.stroke();
     // bomb-bay doors open during windup
     if (this.telegraphing()) {
       Riso.poly('blood', 0.9, [[mid - 10, y + h + 2], [mid + 10, y + h + 2], [mid, y + h + 12]]);

@@ -238,9 +238,13 @@ class Player extends GameObject {
 
     const x = this.x, y = this.y, w = this.width, h = this.height;
     const f = this.facing;
+    const t = performance.now() / 1000;
     const leg = Math.sin(this.walkPhase) * 5 * (this.onGround ? 1 : 0);
+    const airLeg = this.onGround ? 0 : Math.min(6, Math.abs(this.vy) * 0.012);
     const lean = this.dashTime > 0 ? this.dashDir * 6 : (Math.abs(this.vx) > 40 ? Math.sign(this.vx) * 3 : 0);
     const mid = x + w / 2;
+    const bone = Riso.L('bone');
+    bone.fillStyle = PAL.bone;
 
     // cyan under-print of the whole figure (the loose second pass)
     Riso.poly('cyan', 0.45, [
@@ -248,45 +252,99 @@ class Player extends GameObject {
       [mid + 15, y + h * 0.62], [mid - 15, y + h * 0.62]
     ], 'hatch');
 
-    // legs — hard black blocks, scissoring
-    Riso.poly('ink', 0.94, [
-      [mid - 11 + leg, y + h * 0.58], [mid - 3 + leg, y + h * 0.58],
-      [mid - 4 + leg * 1.6, y + h], [mid - 13 + leg * 1.6, y + h]
-    ]);
-    Riso.poly('ink', 0.94, [
-      [mid + 3 - leg, y + h * 0.58], [mid + 11 - leg, y + h * 0.58],
-      [mid + 13 - leg * 1.6, y + h], [mid + 4 - leg * 1.6, y + h]
-    ]);
-    // greatcoat torso — a faceted wedge
+    // trailing scarf — three quads streaming behind, waving
+    const swayV = Math.max(-8, Math.min(8, -this.vx * 0.03));
+    for (let i = 0; i < 3; i++) {
+      const sx = mid - f * (6 + i * 7) + swayV * i * 0.6 + lean;
+      const sy = y + h * 0.2 + Math.sin(t * 7 + i * 1.7) * (1.2 + i);
+      Riso.poly('blood', 0.88, [
+        [sx, sy], [sx - f * 8, sy + 1.5 + i * 0.6],
+        [sx - f * 8, sy + 6 + i], [sx, sy + 5]
+      ]);
+    }
+
+    // legs — hard black blocks, scissoring; boots widen at the ankle
+    const legPoly = (side, ph) => {
+      const lx = mid + side * 7;
+      const kick = ph * 1.6;
+      Riso.poly('ink', 0.94, [
+        [lx - 4 + ph, y + h * 0.58], [lx + 4 + ph, y + h * 0.58],
+        [lx + 4.5 + kick, y + h * 0.86], [lx - 4.5 + kick, y + h * 0.86]
+      ]);
+      // boot: broader, squared toe pointing at facing
+      Riso.poly('ink', 0.94, [
+        [lx - 5 + kick, y + h * 0.86], [lx + 5 + kick, y + h * 0.86],
+        [lx + 5 + kick + f * 4, y + h], [lx - 6 + kick, y + h]
+      ]);
+      // puttee wrap carve line
+      bone.fillRect(lx - 4 + kick, y + h * 0.8, 8, 1.2);
+    };
+    legPoly(-1, leg - airLeg);
+    legPoly(1, -leg + airLeg);
+
+    // greatcoat — faceted wedge with split hem flaps that swing with stride
     Riso.poly('ink', 0.94, [
       [mid - 14 + lean, y + h * 0.17],
       [mid + 14 + lean, y + h * 0.17],
       [mid + 17, y + h * 0.5],
-      [mid + 11, y + h * 0.68],
-      [mid - 11, y + h * 0.68],
+      [mid + 12, y + h * 0.62],
+      [mid - 12, y + h * 0.62],
       [mid - 17, y + h * 0.5]
     ]);
-    // head: angular block + ushanka
+    Riso.poly('ink', 0.94, [  // rear hem flap kicks opposite the stride
+      [mid - 12, y + h * 0.55], [mid - 2, y + h * 0.58],
+      [mid - 4 - leg * 0.8 - f * 3, y + h * 0.78], [mid - 14 - leg - f * 5, y + h * 0.74]
+    ]);
+    Riso.poly('ink', 0.94, [
+      [mid + 2, y + h * 0.58], [mid + 12, y + h * 0.55],
+      [mid + 14 + leg - f * 2, y + h * 0.75], [mid + 4 + leg * 0.8, y + h * 0.78]
+    ]);
+    // carve lines: coat centre seam + hem
+    bone.fillRect(mid + f * 2 + lean * 0.5, y + h * 0.24, 1.2, h * 0.34);
+    bone.fillRect(mid - 12, y + h * 0.6, 24, 1);
+
+    // belt with square buckle
+    Riso.rect('ink', 0.96, mid - 15 + lean * 0.6, y + h * 0.42, 30, 4);
+    Riso.rect('ochre', 0.95, mid + f * 2 - 3 + lean * 0.6, y + h * 0.415, 6, 5);
+    bone.fillRect(mid + f * 2 - 1 + lean * 0.6, y + h * 0.43, 2, 2.4);
+
+    // bandolier: strap + three brass shells riding it
+    Riso.poly('bone', 1, [
+      [mid - 12 + lean, y + h * 0.2], [mid - 7 + lean, y + h * 0.19],
+      [mid + 13 + lean, y + h * 0.4], [mid + 8 + lean, y + h * 0.42]
+    ]);
+    for (let i = 0; i < 3; i++) {
+      const bx = mid - 8 + i * 7 + lean * 0.8;
+      const by = y + h * (0.225 + i * 0.055);
+      Riso.rect('ochre', 0.95, bx, by, 3, 6);
+    }
+    // coat buttons
+    bone.fillRect(mid - f * 6, y + h * 0.28, 2, 2);
+    bone.fillRect(mid - f * 6, y + h * 0.34, 2, 2);
+
+    // head: face slit between cap and collar, with one printed eye
     Riso.poly('ink', 0.94, [
       [mid - 8 + lean, y + h * 0.05], [mid + 8 + lean, y + h * 0.05],
       [mid + 7 + lean, y + h * 0.19], [mid - 7 + lean, y + h * 0.19]
     ]);
+    bone.fillRect(mid - 5 + lean + f * 2, y + h * 0.095, 9, 3.4); // face slit
+    Riso.L('ink').fillStyle = PAL.ink;
+    Riso.L('ink').fillRect(mid + lean + f * 4, y + h * 0.1, 2, 2.4); // eye
+    // ushanka: crown, brim and a hanging ear-flap on the trailing side
     Riso.poly('blood', 0.9, [
       [mid - 11 + lean, y + h * 0.02], [mid + 11 + lean, y + h * 0.02],
       [mid + 9 + lean, y + h * 0.09], [mid - 9 + lean, y + h * 0.09]
     ]);
-    Riso.star('bone', 1, mid + lean, y + h * 0.055, 3.6, 5, 0);
-    // red sash
     Riso.poly('blood', 0.9, [
-      [mid - 14 + lean, y + h * 0.26], [mid + 14 + lean, y + h * 0.3],
-      [mid + 14 + lean, y + h * 0.36], [mid - 14 + lean, y + h * 0.32]
+      [mid - f * 9 + lean, y + h * 0.07], [mid - f * 12 + lean, y + h * 0.08],
+      [mid - f * 12 + lean + Math.sin(t * 6) * 0.8, y + h * 0.17], [mid - f * 8 + lean, y + h * 0.16]
     ]);
-    // bone bandolier + collar — the mark that reads "you" in a black scrum
-    Riso.poly('bone', 1, [
-      [mid - 12 + lean, y + h * 0.2], [mid - 6 + lean, y + h * 0.19],
-      [mid + 13 + lean, y + h * 0.52], [mid + 7 + lean, y + h * 0.54]
+    Riso.star('bone', 1, mid + lean, y + h * 0.055, 3.6, 5, 0);
+    // collar
+    Riso.poly('blood', 0.9, [
+      [mid - 9 + lean, y + h * 0.17], [mid + 9 + lean, y + h * 0.17],
+      [mid + 7 + lean, y + h * 0.21], [mid - 7 + lean, y + h * 0.21]
     ]);
-    Riso.rect('bone', 1, mid - 8 + lean, y + h * 0.185, 16, 2.5);
 
     // ---- the gun: rides the aim vector, kicks back on fire
     const kick = this.recoilKick * 7;
@@ -297,17 +355,40 @@ class Player extends GameObject {
     ci.translate(gx, gy);
     ci.rotate(this.aim);
     ci.fillStyle = Riso.pat('ink', 0.95, 'dot');
-    ci.fillRect(2, -3.4, 27, 6.8);        // receiver + barrel
-    ci.fillRect(6, 3, 5, 7);              // grip
-    ci.fillRect(16, 3, 4, 9);             // magazine
+    ci.fillRect(-6, -3, 10, 6);                        // stock root
+    ci.fillRect(2, -3.4, 18, 6.8);                     // receiver
+    ci.fillRect(20, -2.2, 12, 4.4);                    // barrel
+    ci.fillRect(30, -3.8, 2.4, 2);                     // front sight
+    ci.beginPath();                                    // angled magazine
+    ci.moveTo(12, 3); ci.lineTo(17, 3); ci.lineTo(15.5, 11); ci.lineTo(10.5, 10);
+    ci.closePath(); ci.fill();
+    ci.fillRect(5, 3, 4.5, 7);                         // grip
+    // sling sagging under the weapon
+    ci.strokeStyle = PAL.ink;
+    ci.lineWidth = 1.2;
+    ci.beginPath();
+    ci.moveTo(-4, 3);
+    ci.quadraticCurveTo(8, 12 + this.recoilKick * 3, 22, 3);
+    ci.stroke();
     ci.restore();
     const co = Riso.L('ochre');
     co.save();
     co.translate(gx, gy);
     co.rotate(this.aim);
     co.fillStyle = PAL.ochre;
-    co.fillRect(8, -4.6, 9, 2);           // top rail glint
+    co.beginPath();                                    // wooden stock wedge
+    co.moveTo(-6, -3); co.lineTo(-13, -1); co.lineTo(-13, 4); co.lineTo(-4, 3);
+    co.closePath(); co.fill();
+    co.fillRect(20, -3.4, 7, 1.6);                     // wooden foregrip
     co.restore();
+    const cbn = Riso.L('bone');
+    cbn.save();
+    cbn.translate(gx, gy);
+    cbn.rotate(this.aim);
+    cbn.fillStyle = PAL.bone;
+    cbn.fillRect(3.5, -1.4, 8, 1.2);                   // receiver carve line
+    cbn.fillRect(13, 4.5, 2.4, 1.2);                   // mag catch
+    cbn.restore();
 
     // reload arc — a stencil dial above the head
     if (this.reloading > 0) {

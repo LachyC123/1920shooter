@@ -368,31 +368,73 @@ class Boss extends Enemy {
     Riso.poly('blood', 0.45, [[x + 8 + lean, y + 30], [x + w - 4 + lean, y + 28], [x + w - 14, y + h * 0.78], [x + 16, y + h * 0.78]], 'hatch');
     Riso.poly('cyan', 0.35, [[x + 2 + lean, y + 36], [x + w - 10 + lean, y + 34], [x + w - 20, y + h * 0.74], [x + 10, y + h * 0.74]], 'dot');
 
-    // iron legs
+    const bone = Riso.L('bone');
+    bone.fillStyle = PAL.bone;
+
+    // iron legs — piston columns with visible rods
     const step = Math.sin(this.walk) * 5;
     Riso.rect('ink', 0.93, x + w * 0.13, y + h * 0.7 + Math.max(0, step), w * 0.24, h * 0.3 - Math.max(0, step));
     Riso.rect('ink', 0.93, x + w * 0.62, y + h * 0.7 + Math.max(0, -step), w * 0.24, h * 0.3 - Math.max(0, -step));
-    // colossal torso wedge
+    bone.fillRect(x + w * 0.235, y + h * 0.74 + Math.max(0, step), 3, h * 0.2); // piston rods
+    bone.fillRect(x + w * 0.725, y + h * 0.74 + Math.max(0, -step), 3, h * 0.2);
+    Riso.rect('ochre', 0.9, x + w * 0.11, y + h * 0.94, w * 0.28, 5); // shoe plates
+    Riso.rect('ochre', 0.9, x + w * 0.6, y + h * 0.94, w * 0.28, 5);
+    // hip-skirt of overlapping armour plates
+    for (let i = 0; i < 4; i++) {
+      const px2 = x + w * 0.16 + i * w * 0.18;
+      Riso.poly('ink', 0.93, [[px2, y + h * 0.72], [px2 + w * 0.15, y + h * 0.72], [px2 + w * 0.12, y + h * 0.8], [px2 + w * 0.03, y + h * 0.8]]);
+      bone.fillRect(px2 + w * 0.06, y + h * 0.735, 2, 2);
+    }
+    // colossal torso wedge with riveted seams
     Riso.poly('ink', 0.93, [
       [x + w * 0.06 + lean, y + h * 0.3], [x + w * 0.94 + lean, y + h * 0.3],
       [x + w * 0.84, y + h * 0.74], [x + w * 0.16, y + h * 0.74]
     ]);
-    // shoulder pauldrons
+    bone.fillRect(x + w * 0.5 + lean * 0.5 - 0.5, y + h * 0.31, 1.4, h * 0.42); // centre seam
+    for (let i = 0; i < 5; i++) {                                                // rivet columns
+      bone.fillRect(x + w * 0.14 + lean * 0.8, y + h * (0.34 + i * 0.075), 2.4, 2.4);
+      bone.fillRect(x + w * 0.83 + lean * 0.8, y + h * (0.34 + i * 0.075), 2.4, 2.4);
+    }
+    // shoulder pauldrons crowned with organ pipes
     Riso.rect('ink', 0.93, x - 6 + lean, y + h * 0.27, w * 0.24, h * 0.15);
     Riso.rect('ink', 0.93, x + w * 0.82 + lean, y + h * 0.27, w * 0.24, h * 0.15);
-    // mitre head — the prophet's crown
+    for (let s = 0; s < 2; s++) {
+      const bx = s === 0 ? x - 4 + lean : x + w * 0.84 + lean;
+      for (let i = 0; i < 4; i++) {
+        const ph = 10 + ((i * 7 + s * 3) % 3) * 7 + (i === 1 ? 12 : 0);
+        Riso.rect('ink', 0.93, bx + i * 7, y + h * 0.27 - ph, 5, ph);
+        bone.fillRect(bx + i * 7 + 1.4, y + h * 0.27 - ph + 2, 2.2, 4); // pipe mouths
+      }
+    }
+    // exhaust breath from the pipes
+    if (this.awake && Math.random() < 0.2) {
+      G.particles.smoke(x + (Math.random() < 0.5 ? 4 : w - 4) + lean, y + h * 0.27 - 26, 0, -30, 1, 'ink');
+    }
+    // mitre head — the prophet's crown, with vent slits
     Riso.poly('ink', 0.93, [
       [mid - w * 0.2 + lean, y + h * 0.3], [mid + w * 0.2 + lean, y + h * 0.3],
       [mid + w * 0.16 + lean, y + h * 0.06], [mid + lean, y - 8], [mid - w * 0.16 + lean, y + h * 0.06]
     ]);
-    // eye-line: blood when hunting, cyan asleep
+    for (let i = 0; i < 3; i++) {
+      bone.fillRect(mid - 8 + i * 7 + lean, y + h * 0.02, 3, 9); // crown vents
+    }
+    Riso.star('ochre', 0.9, mid + lean, y - 1, 5, 5, 0.2); // crown finial
+    // eye-line: blood when hunting, cyan asleep — split into two lamp eyes
     Riso.rect(sleep ? 'cyan' : 'blood', 0.95, mid - w * 0.15 + lean, y + h * 0.16, w * 0.3, 5);
-    // chest star + hanging censer chains
+    bone.fillRect(mid - w * 0.09 + lean, y + h * 0.165, 3, 3.6);
+    bone.fillRect(mid + w * 0.06 + lean, y + h * 0.165, 3, 3.6);
+    // chest: an ochre icon frame around the star, like a carried ikon
+    Riso.rect('ochre', 0.9, mid - 24 + lean * 0.5, y + h * 0.38, 48, 4);
+    Riso.rect('ochre', 0.9, mid - 24 + lean * 0.5, y + h * 0.58, 48, 4);
+    Riso.rect('ochre', 0.9, mid - 24 + lean * 0.5, y + h * 0.38, 4, h * 0.2);
+    Riso.rect('ochre', 0.9, mid + 20 + lean * 0.5, y + h * 0.38, 4, h * 0.2);
     Riso.star('ochre', 0.9, mid + lean * 0.5, y + h * 0.48, 17, 5, this.walk * 0.2);
-    Riso.line('ochre', mid - 30 + lean, y + h * 0.55, mid - 36, y + h * 0.72, 2);
-    Riso.line('ochre', mid + 30 + lean, y + h * 0.55, mid + 36, y + h * 0.72, 2);
-    Riso.circle('blood', 0.85, mid - 37, y + h * 0.74, 5);
-    Riso.circle('blood', 0.85, mid + 37, y + h * 0.74, 5);
+    Riso.star('blood', 0.9, mid + lean * 0.5, y + h * 0.48, 9, 5, -this.walk * 0.3);
+    // hanging censer chains
+    Riso.line('ochre', mid - 30 + lean, y + h * 0.55, mid - 36 + Math.sin(this.walk * 2) * 3, y + h * 0.72, 2);
+    Riso.line('ochre', mid + 30 + lean, y + h * 0.55, mid + 36 + Math.sin(this.walk * 2 + 1) * 3, y + h * 0.72, 2);
+    Riso.circle('blood', 0.85, mid - 37 + Math.sin(this.walk * 2) * 3, y + h * 0.74, 5);
+    Riso.circle('blood', 0.85, mid + 37 + Math.sin(this.walk * 2 + 1) * 3, y + h * 0.74, 5);
     if (this.awake && Math.random() < 0.15) {
       G.particles.smoke(mid - 37, y + h * 0.74, 0, -20, 1, 'blood');
       G.particles.smoke(mid + 37, y + h * 0.74, 0, -20, 1, 'blood');

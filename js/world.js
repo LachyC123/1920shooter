@@ -130,6 +130,24 @@ class Shrine extends GameObject {
     // stencil letters down the shaft
     Riso.text('bone', 1, 'МИР', x + w / 2, y + 40, 13, { align: 'center' });
     Riso.text('bone', 1, 'ТРУД', x + w / 2, y + 58, 11, { align: 'center' });
+    // rivet seam + votive plaque
+    const cb = Riso.L('bone');
+    cb.fillStyle = PAL.bone;
+    cb.fillRect(x + 10, y + 70, 2, 2);
+    cb.fillRect(x + w - 12, y + 70, 2, 2);
+    Riso.rect('ochre', 0.9, x + 8, y + 76, w - 16, 8);
+    Riso.line('ink', x + 11, y + 79, x + w - 11, y + 79, 1.2);
+    Riso.line('ink', x + 11, y + 82, x + w - 16, y + 82, 1.2);
+    // candle cluster at the base, flames guttering
+    for (let i = 0; i < 3; i++) {
+      const cx2 = x - 8 + i * 6;
+      const ch = 5 + (i * 13 % 5);
+      cb.fillRect(cx2, y + h - ch, 3, ch);
+      if (this.lit) Riso.rect('blood', 0.95, cx2 + 0.5, y + h - ch - 3 - Math.sin(this.pulse * 9 + i * 2) * 1.2, 2, 3);
+    }
+    // offerings: a rifle laid flat and a helmet
+    Riso.rect('ink', 0.9, x + w + 4, y + h - 4, 22, 2.4);
+    Riso.poly('ink', 0.9, [[x + w + 8, y + h - 4], [x + w + 20, y + h - 4], [x + w + 14, y + h - 10]]);
   }
 }
 
@@ -276,6 +294,167 @@ const Level = {
     ];
   },
 
+  // Build the decor catalogue once: every item carries a parallax factor,
+  // a width for culling, and its own print routine.
+  ensureDecor() {
+    if (this._decor) return;
+    const D = [];
+    const add = (x, w, p, fn) => D.push({ x, w, p, fn });
+    const bone = () => { const c = Riso.L('bone'); c.fillStyle = PAL.bone; return c; };
+
+    // --- far skyline band (p 0.62): rooflines, towers, cranes -------------
+    const sky = [
+      (x, g) => { // sawtooth factory roof with lit windows
+        Riso.poly('ink', 0.5, [
+          [x, g], [x, g - 120], [x + 40, g - 156], [x + 40, g - 120],
+          [x + 80, g - 156], [x + 80, g - 120], [x + 120, g - 156],
+          [x + 120, g - 120], [x + 150, g - 132], [x + 150, g]
+        ], 'hatch');
+        for (let i = 0; i < 4; i++) Riso.rect('ochre', 0.85, x + 12 + i * 34, g - 104, 9, 14);
+      },
+      (x, g) => { // water tower on crossed legs
+        Riso.line('ink', x + 4, g, x + 34, g - 96, 3);
+        Riso.line('ink', x + 44, g, x + 14, g - 96, 3);
+        Riso.line('ink', x + 2, g - 34, x + 46, g - 34, 2);
+        Riso.rect('ink', 0.55, x + 6, g - 148, 36, 52, 'hatch');
+        Riso.poly('ink', 0.55, [[x + 2, g - 148], [x + 46, g - 148], [x + 24, g - 168]]);
+        Riso.rect('blood', 0.8, x + 6, g - 128, 36, 7);
+      },
+      (x, g) => { // construction crane
+        Riso.rect('ink', 0.5, x + 20, g - 190, 9, 190, 'hatch');
+        for (let i = 0; i < 5; i++) Riso.line('ink', x + 20, g - 30 - i * 38, x + 29, g - 62 - i * 38, 1.6);
+        Riso.line('ink', x - 34, g - 186, x + 96, g - 196, 4);
+        Riso.line('ink', x + 24, g - 214, x + 90, g - 196, 1.6);
+        Riso.line('ink', x + 24, g - 214, x - 30, g - 186, 1.6);
+        Riso.line('ink', x + 80, g - 195, x + 80, g - 148, 1.4);
+        Riso.rect('ochre', 0.9, x + 76, g - 148, 9, 10);
+        Riso.rect('ink', 0.7, x - 40, g - 192, 18, 12);
+      },
+      (x, g) => { // gasometer drum
+        Riso.rect('ink', 0.45, x, g - 110, 92, 110, 'dot');
+        const c = bone();
+        for (let i = 1; i < 4; i++) c.fillRect(x + i * 23, g - 106, 1.2, 102);
+        c.fillRect(x, g - 78, 92, 1.4);
+        Riso.rect('blood', 0.7, x, g - 116, 92, 8);
+      }
+    ];
+    for (let i = 0; i < 9; i++) add(80 + i * 430 + (i * 137 % 90), 200, 0.62, sky[i % 4]);
+
+    // --- mid band (p 0.72): smokestacks, gears, strung banners ------------
+    const stacks = [150, 1250, 2260, 3170, 4750, 5600];
+    for (let i = 0; i < stacks.length; i++) {
+      const hh = 200 + (i % 3) * 40;
+      add(stacks[i] * 0.9, 90, 0.72, (x, g) => {
+        Riso.poly('ink', 0.62, [[x, g], [x + 64, g], [x + 50, g - hh], [x + 14, g - hh]], 'hatch');
+        Riso.rect('blood', 0.8, x + 8, g - hh + 16, 52, 12);
+        const c = bone();
+        c.fillRect(x + 30, g - hh + 34, 2, hh - 60); // ladder rail
+        for (let r = 0; r < 6; r++) c.fillRect(x + 27, g - hh + 44 + r * (hh - 80) / 5, 8, 1.4);
+        const t = performance.now() / 1000 + i * 7;
+        for (let s = 0; s < 4; s++) {
+          const sy2 = g - hh - 14 - s * 26;
+          const sx2 = x + 32 + Math.sin(t * 0.5 + s) * (8 + s * 7) + s * 9;
+          Riso.circle('ink', 0.3 - s * 0.05, sx2, sy2, 11 + s * 5);
+        }
+      });
+    }
+    const gearSpec = [[900, 250, 46, 1], [2250, 210, 36, -1.4], [3480, 190, 52, 0.8]];
+    for (const [gx, gy, gr, gs] of gearSpec) {
+      add(gx, gr * 2.4, 0.72, (x) => {
+        const t = performance.now() / 2400 * gs;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + t;
+          Riso.rect('ink', 0.55, x + gr + Math.cos(a) * gr - 5, gy + Math.sin(a) * gr - 5, 10, 10);
+        }
+        Riso.ring('ink', 0.6, x + gr, gy, gr, 8);
+        Riso.circle('blood', 0.55, x + gr, gy, gr * 0.32);
+      });
+    }
+    const bannerSpec = [[640, 100, 250, 'СЛАВА ТРУДУ', 0], [2540, 92, 236, 'ЖЕЛЕЗО И КРОВЬ', 9]];
+    for (const [bx, by, bw, txt, sag] of bannerSpec) {
+      add(bx - 40, bw + 80, 0.72, (x) => {
+        const xx = x + 40;
+        Riso.poly('blood', 0.82, [[xx, by], [xx + bw, by - 14 - sag], [xx + bw, by + 48 - sag], [xx, by + 66]]);
+        Riso.text('bone', 1, txt, xx + bw / 2, by + 34 - sag * 0.5, 26, { align: 'center', rot: -0.045 - sag * 0.004 });
+        Riso.line('ink', xx - 30, by - 8, xx, by + 2, 3);
+        Riso.line('ink', xx + bw, by - 12 - sag, xx + bw + 30, by - 22 - sag, 3);
+      });
+    }
+
+    // --- world plane (p 1): poles + wires, hoardings, rubble, barrels -----
+    for (let i = 0; i < 12; i++) {
+      const span = 520;
+      add(230 + i * span, span, 1, (x, g) => {
+        Riso.rect('ink', 0.9, x, g - 172, 5, 172);
+        Riso.rect('ink', 0.9, x - 12, g - 166, 29, 4);
+        Riso.rect('ink', 0.9, x - 8, g - 152, 21, 3.4);
+        const c = bone();
+        c.fillRect(x - 11, g - 169, 2.4, 2.4);
+        c.fillRect(x + 13, g - 169, 2.4, 2.4);
+        const ci = Riso.L('ink');
+        ci.strokeStyle = PAL.ink;
+        ci.lineWidth = 1.4;
+        ci.beginPath();
+        ci.moveTo(x + 2, g - 165);
+        ci.quadraticCurveTo(x + span / 2, g - 136, x + span + 2, g - 165);
+        ci.stroke();
+        if (i % 2 === 0) { // pennant flags on alternate spans
+          for (let p2 = 1; p2 < 5; p2++) {
+            const t2 = p2 / 5;
+            const wy = g - 165 + 2 * (1 - t2) * t2 * 2 * 29;
+            Riso.poly('blood', 0.85, [
+              [x + span * t2, wy], [x + span * t2 + 7, wy],
+              [x + span * t2 + 3.5, wy + 9]
+            ]);
+          }
+        }
+      });
+    }
+    const hoardings = [860, 2050, 3260, 4460];
+    for (let i = 0; i < hoardings.length; i++) {
+      add(hoardings[i], 110, 1, (x, g) => {
+        Riso.rect('ink', 0.9, x + 6, g - 96, 6, 96);
+        Riso.rect('ink', 0.9, x + 88, g - 96, 6, 96);
+        Riso.rect('ink', 0.92, x, g - 100, 100, 66);
+        // pasted bill: bright paper, red wedge, black arc, text bars
+        const c = bone();
+        c.fillRect(x + 6, g - 94, 88, 54);
+        Riso.poly('blood', 0.9, [[x + 8, g - 92], [x + 52, g - 92], [x + 8, g - 48]]);
+        Riso.ring('ink', 0.9, x + 66, g - 68, 14, 4);
+        Riso.rect('ink', 0.95, x + 12, g - 52, 50, 4);
+        Riso.rect('ink', 0.95, x + 12, g - 46, 34, 3);
+        // torn corner
+        Riso.poly('ink', 0.92, [[x + 94, g - 94], [x + 94, g - 72], [x + 78, g - 94]]);
+        if (i % 2 === 1) Riso.poly('blood', 0.5, [[x + 6, g - 44], [x + 30, g - 44], [x + 6, g - 60]], 'hatch');
+      });
+    }
+    const rubbleAt = [520, 1660, 2870, 3980, 5210];
+    for (const rx of rubbleAt) {
+      add(rx, 90, 1, (x, g) => {
+        Riso.poly('ink', 0.8, [[x, g], [x + 26, g - 22], [x + 44, g - 8], [x + 52, g]]);
+        Riso.poly('ochre', 0.7, [[x + 30, g], [x + 48, g - 16], [x + 70, g]], 'hatch');
+        Riso.poly('ink', 0.85, [[x + 54, g], [x + 66, g - 12], [x + 84, g]]);
+        Riso.rect('blood', 0.8, x + 20, g - 6, 12, 6);
+        const c = bone();
+        c.fillRect(x + 34, g - 12, 6, 1.4); // rebar glint
+      });
+    }
+    const barrelsAt = [430, 1230, 2320, 3115, 4210];
+    for (const bx of barrelsAt) {
+      add(bx, 60, 1, (x, g) => {
+        Riso.rect('ochre', 0.85, x, g - 34, 26, 34, 'hatch');
+        Riso.rect('ink', 0.9, x - 1, g - 26, 28, 4);
+        Riso.rect('ink', 0.9, x - 1, g - 12, 28, 4);
+        const c = bone();
+        c.fillRect(x + 4, g - 33, 2, 32);
+        Riso.rect('ink', 0.85, x + 30, g - 22, 20, 22, 'dot'); // crate beside
+        Riso.line('ink', x + 30, g - 22, x + 50, g, 1.6);
+        Riso.star('blood', 0.9, x + 40, g - 11, 5, 5, 0);
+      });
+    }
+    this._decor = D;
+  },
+
   // Backdrop printed fresh every frame (cheap: pattern fills).
   drawBackground(camX) {
     const W = this.worldW, g = this.groundY;
@@ -300,44 +479,15 @@ const Level = {
         [sx + Math.cos(a - 0.06) * 150, sy + Math.sin(a - 0.06) * 150]
       ]);
     }
-    // smokestacks (parallax 0.72)
-    const p2 = camX * 0.72;
-    const stacks = [150, 1250, 2260, 3170, 4750, 5600];
-    for (let i = 0; i < stacks.length; i++) {
-      const x = p2 + stacks[i] * 0.9;
-      const h = 200 + (i % 3) * 40;
-      Riso.poly('ink', 0.62, [[x, g], [x + 64, g], [x + 50, g - h], [x + 14, g - h]], 'hatch');
-      Riso.rect('blood', 0.8, x + 8, g - h + 16, 52, 12);
-      // drifting chimney smoke — cheap printed puffs
-      const t = performance.now() / 1000 + i * 7;
-      for (let s = 0; s < 4; s++) {
-        const sy2 = g - h - 14 - s * 26;
-        const sx2 = x + 32 + Math.sin(t * 0.5 + s) * (8 + s * 7) + s * 9;
-        Riso.circle('ink', 0.3 - s * 0.05, sx2, sy2, 11 + s * 5);
-      }
+    // dense layered decor, culled to the camera
+    this.ensureDecor();
+    const vis = [];
+    for (const d of this._decor) {
+      const dx = d.x + camX * (1 - d.p);
+      if (dx + d.w < camX - 80 || dx > camX + 1360) continue;
+      vis.push([d, dx]);
     }
-    // gears
-    const gearAt = (x, y, r, t) => {
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + t;
-        Riso.rect('ink', 0.55, x + Math.cos(a) * r - 5, y + Math.sin(a) * r - 5, 10, 10);
-      }
-      Riso.ring('ink', 0.6, x, y, r, 8);
-      Riso.circle('blood', 0.55, x, y, r * 0.32);
-    };
-    const gt = performance.now() / 2400;
-    gearAt(p2 + 900, 250, 46, gt);
-    gearAt(p2 + 2250, 210, 36, -gt * 1.4);
-    gearAt(p2 + 3480, 190, 52, gt * 0.8);
-    // agit banners strung high — each hangs at its own angle
-    const banner = (x, y, w, txt, sag) => {
-      Riso.poly('blood', 0.82, [[x, y], [x + w, y - 14 - sag], [x + w, y + 48 - sag], [x, y + 66]]);
-      Riso.text('bone', 1, txt, x + w / 2, y + 34 - sag * 0.5, 26, { align: 'center', rot: -0.045 - sag * 0.004 });
-      Riso.line('ink', x - 30, y - 8, x, y + 2, 3);
-      Riso.line('ink', x + w, y - 12 - sag, x + w + 30, y - 22 - sag, 3);
-    };
-    banner(p2 + 640, 100, 250, 'СЛАВА ТРУДУ', 0);
-    banner(p2 + 2540, 92, 236, 'ЖЕЛЕЗО И КРОВЬ', 9);
+    for (const [d, dx] of vis) d.fn(dx, g);
     // boss arena backdrop: a red cathedral wedge, not a wall
     const aL = this.bossArena.left - 60, aR = this.bossArena.right + 60;
     Riso.poly('blood', 0.16, [[aL, g], [aL + 500, 0], [aR, 0], [aR, g]], 'hatch');
@@ -348,6 +498,30 @@ const Level = {
       const x = this.bossArena.left + 160 + i * 380;
       Riso.poly('ink', 0.45, [[x, g], [x + 20, g], [x + 17, 60], [x + 3, 60]], 'hatch');
       Riso.rect('blood', 0.7, x - 4, 60, 28, 10);
+      // hanging liturgical banner with fringe, swaying
+      if (i % 2 === 0) {
+        const sway = Math.sin(performance.now() / 1300 + i) * 3;
+        Riso.poly('blood', 0.85, [
+          [x + 34, 74], [x + 74, 74],
+          [x + 74 + sway, 218], [x + 34 + sway, 218]
+        ]);
+        Riso.star('bone', 1, x + 54 + sway * 0.7, 130, 11, 5, 0);
+        Riso.text('bone', 1, 'ЖГИ', x + 54 + sway * 0.9, 186, 15, { align: 'center' });
+        for (let fz = 0; fz < 5; fz++) {
+          Riso.poly('blood', 0.85, [
+            [x + 34 + fz * 8 + sway, 218], [x + 42 + fz * 8 + sway, 218],
+            [x + 38 + fz * 8 + sway * 1.1, 230]
+          ]);
+        }
+      }
+      // votive candles at the column feet
+      const cb2 = Riso.L('bone');
+      cb2.fillStyle = PAL.bone;
+      for (let cn = 0; cn < 4; cn++) {
+        const ch2 = 4 + (cn * 7 % 6);
+        cb2.fillRect(x + 26 + cn * 5, g - ch2, 2.6, ch2);
+        Riso.rect('blood', 0.95, x + 26.5 + cn * 5, g - ch2 - 3, 1.8, 2.6);
+      }
     }
     // ground slab; the red rule is a worn stripe, not an unbroken vector
     Riso.rect('ink', 0.88, -80, g, W + 160, 720 - g, 'dot');

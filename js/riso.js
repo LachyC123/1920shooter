@@ -105,10 +105,17 @@ const Riso = {
       j.x += (j.tx - j.x) * Math.min(1, dt * 22);
       j.y += (j.ty - j.y) * Math.min(1, dt * 22);
       const c = this.layers[ink].ctx;
+      if (this._clipped) c.restore();
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, this.W, this.H);
+      c.save();
       c.setTransform(1, 0, 0, 1, -camX, -camY);
+      // clip to the viewport so world-wide fills only rasterize on-screen
+      c.beginPath();
+      c.rect(camX - 8, camY - 8, this.W + 16, this.H + 16);
+      c.clip();
     }
+    this._clipped = true;
   },
 
   // Composite all ink layers onto the display canvas.
