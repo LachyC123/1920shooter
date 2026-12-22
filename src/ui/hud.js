@@ -93,6 +93,7 @@ export function drawClock(ctx, W, g) {
 export const safe = (f, d) => { try { const v = f(); return v === undefined || v === null ? d : v; } catch { return d; } };
 
 // ---------------------------------------------------------------- HUD
+const lasts = (q) => 4.2 + q.t.length * 0.034; // a slip stays about as long as it takes to read twice, less if it is short
 export class Hud {
   constructor(ui) { this.ui = ui; this.g = ui.game; this.va = 0; this.vt = 0; this.coins = null; this.coinT = 0; this.coinD = 0; this.pr = null; this.prT = 0; this.toasts = []; this.cards = []; this.touches = new Map(); this.stick = null; this.low = 0; }
   sig() { const p = this.g.s.p; return [p.hp | 0, p.st | 0, p.hpMax, p.coins, p.hot.join(), p.hot.map((id) => (id ? this.countOf(id) : 0)).join(), Math.floor(safe(() => this.g.hour(), 0) * 6), safe(() => this.g.weatherNow().kind, ''), this.pr, (p.buffs || []).length, this.ui.touch, (this.g.danger || 0) > 0.12].join('|'); }
@@ -123,9 +124,11 @@ export class Hud {
     S.shadow(ctx, x, y, w, h, 0.35); S.panel(ctx, 'label', x, y, w, h, { seed: 2 }); const yy = y + ((h - 12) >> 1); if (key) S.keycap(ctx, key, x + 7, yy, text, measure); else S.img(ctx, S.icon('use', K.soft), x + 6, yy); L.forEach((l, i) => text(ctx, l, x + 7 + kw, y + 6 + i * 11, K.ink));
   }
   slips(ctx, W, H, dt) { // toasts: little receipts, newest at the bottom
-    const left = this.ui.touch; let y = left ? 30 : 62; this.toasts = this.toasts.filter((q) => (q.age += dt) < 4.4 + q.t.length * 0.02);
-    for (const q of this.toasts.slice(-5)) {
-      const ic = q.icon && ITEMS[q.icon], glyph = { quest: 'matters', skill: 'skills', bad: 'rumours', note: 'log' }[q.kind], L = wrap(q.t + (q.n > 1 ? ` (x${q.n})` : ''), Math.min(150, W - (left && W < 330 ? 120 : 90))).slice(0, 4), tw = Math.max(...L.map((l) => measure(l))), w = tw + (ic || glyph ? 30 : 16), h = Math.max(20, L.length * 11 + 8), life = 4.4 + q.t.length * 0.02, a = Math.min(1, q.age / 0.16), z = Math.min(1, (life - q.age) / 0.3); if (q.y === null) q.y = y; q.y += Math.sign(y - q.y) * Math.min(Math.abs(y - q.y), dt * 120);
+    const left = this.ui.touch; let y = left ? 30 : 62; this.toasts = this.toasts.filter((q) => (q.age += dt) < lasts(q));
+    const slip = (q) => { if (q.L && q.of === W + '.' + q.n) return q.L; const t = q.t + (q.n > 1 ? ` (x${q.n})` : ''), room = W - (left && W < 330 ? 120 : 90); let L; for (const w of [150, 190, 230]) { L = wrap(t, Math.min(w, room)); if (L.length <= 4) break; } q.of = W + '.' + q.n; return (q.L = L); };
+    const show = []; let tall = 0; for (const q of this.toasts.slice(-5).reverse()) { tall += Math.max(20, slip(q).length * 11 + 8) + 3; if (show.length && tall > H * 0.56) break; show.unshift(q); }
+    for (const q of show) {
+      const ic = q.icon && ITEMS[q.icon], glyph = { quest: 'matters', skill: 'skills', bad: 'rumours', note: 'log' }[q.kind], L = slip(q), tw = Math.max(...L.map((l) => measure(l))), w = tw + (ic || glyph ? 30 : 16), h = Math.max(20, L.length * 11 + 8), life = lasts(q), a = Math.min(1, q.age / 0.16), z = Math.min(1, (life - q.age) / 0.3); if (q.y === null) q.y = y; q.y += Math.sign(y - q.y) * Math.min(Math.abs(y - q.y), dt * 120);
       const off = Math.round((1 - a) ** 2 * (w + 8)) + Math.round((1 - z) ** 2 * (w + 8)), x = left ? 4 - off : W - w - 4 + off, yy = Math.round(q.y), bad = q.kind === 'bad', col = bad ? K.cream : K.ink; S.shadow(ctx, x, yy, w, h, 0.3); S.panel(ctx, 'paper', x, yy, w, h, { seed: S.seedOf(q.t) % 7 + 1, tone: bad ? 'red' : 'fresh', fox: 0, round: 1 });
       if (ic) S.img(ctx, itemIcon(q.icon), x + 4, yy + ((h - 16) >> 1)); else if (glyph) S.img(ctx, S.icon(glyph, bad ? K.cream : q.kind === 'quest' ? K.red : q.kind === 'skill' ? K.gold : K.soft), x + 6, yy + ((h - 12) >> 1)); L.forEach((l, i) => text(ctx, l, x + (ic || glyph ? 22 : 7), yy + ((h - L.length * 11) >> 1) + 2 + i * 11, col)); y += h + 3;
     }
