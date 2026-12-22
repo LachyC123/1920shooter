@@ -10,7 +10,7 @@ import { underChunk } from './underground.js';
 import { house } from '../art/build.js';
 
 // Deterministic chunk generation. generate(z, cx, cy) -> everything needed to show and simulate one chunk.
-export const GEN_VERSION = 5;
+export const GEN_VERSION = 6;
 const RANK = [0, 1, 3, 2, 4, 5, 5]; // where two road surfaces meet, the better one wins
 export class WorldGen {
   constructor(seed = 1920, season = 'summer') {
@@ -43,7 +43,7 @@ export class WorldGen {
       const ed = e + gnoise(x * 0.05, y * 0.05, s + 230) * 0.008; w = clamp((ed - SEA) * 130, -9, 9); f.WPAL[k] = e < SEA + 0.02 ? (Rg.water === WP.lava ? WP.lava : Rg.water === WP.ice ? WP.ice : e < SEA - 0.03 ? (Rg.water === WP.tropic ? WP.tropic : WP.deep) : Rg.water) : Rg.water;
       h = this.level(x, y, Rg, e); const coastal = smooth(1, 7, w); h = lerp(Math.min(h, 0.5), h, coastal);
       if (wildW) {
-        const lk = this.mac(m.lake, x, y); if (lk > 0.2) { const q = (0.56 - lk + gnoise(x * 0.07, y * 0.07, s + 231) * 0.14) * 16; if (q < w) { w = q; } const lv = Math.floor(0.5 + Math.max(0, (this.mac(m.fill, x, y) - 0.4) * 10.5)) + 0.5; h = lerp(h, lv, smooth(0.2, 0.42, lk)); }
+        const lx = x + gnoise(x * 0.034375, y * 0.034375, 77) * 10.9, ly = y + gnoise(x * 0.034375, y * 0.034375, 78) * 10.9, lk = this.mac(m.lake, lx, ly); /* the same bend the chart draws */ if (lk > 0.2) { const q = (0.56 - lk + gnoise(x * 0.07, y * 0.07, s + 231) * 0.14) * 16; if (q < w) { w = q; } const lv = Math.floor(0.5 + Math.max(0, (this.mac(m.fill, lx, ly) - 0.4) * 10.5)) + 0.5; h = lerp(h, lv, smooth(0.2, 0.42, lk)); }
         const mx = x + gnoise(x * 0.055, y * 0.055, s + 232) * 5.5, my = y + gnoise(x * 0.055, y * 0.055, s + 233) * 5.5;
         for (const q of rs) { const d = segDist(mx, my, q[0], q[1], q[2], q[3]), hw = lerp(q[4], q[5], segOut.t), v = d - hw; if (v < w) { w = v; const l = Math.hypot(q[2] - q[0], q[3] - q[1]) || 1; if (v < 1) { fx = (q[2] - q[0]) / l; fy = (q[3] - q[1]) / l; fl = 1; } } }
       }

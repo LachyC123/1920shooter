@@ -175,6 +175,36 @@ def('turnip_top', 3, (r, s) => {
   px.ellipse(cx, b - 1, 3.4, 2.4, (x, y, u, v) => v < 0.2 ? shade(P.plum, u < 0 ? 5 : 3) : shade(P.undyed, u < 0.2 ? 5 : 3));
   rim(px, 0.62, 0.35); return rec(px, cx, b, { sway: 0.8 });
 });
+def('onion_top', 3, (r, s) => {
+  const px = new Px(22, 24), cx = 11, b = 20, R = s === 'winter' ? P.meadow : P.lime;
+  for (const [u, h] of [[-3.4, 10], [3, 11], [-1.4, 14], [1.6, 13], [0.2, 15]]) for (let i = 0; i <= h; i++) { const t = i / h, x = cx + u * t * t * 1.5, y = b - 4 - i + (t > 0.8 ? (t - 0.8) * 9 : 0); px.set(x, y, shade(R, 2 + t * 3)); if (t < 0.75) px.set(x + 1, y, shade(R, 1 + t * 2)); }
+  px.ellipse(cx, b - 2, 3.4, 3, (x, y, u, v) => shade(P.tile, v > 0.4 ? 3 : u < -0.1 ? 6 : 5)); px.set(cx - 1, b - 4, P.undyed[6]).set(cx, b + 1, P.undyed[3]).set(cx + 1, b + 1, P.undyed[3]);
+  rim(px, 0.62, 0.35); return rec(px, cx, b, { sway: 0.8 });
+});
+def('leek_top', 3, (r, s) => {
+  const px = new Px(26, 26), cx = 13, b = 22, R = s === 'winter' ? P.meadow : P.pine;
+  for (const [u, h] of [[-8, 12], [8, 12], [-5.5, 15], [5.5, 14], [-2, 17], [2, 16]]) for (let i = 0; i <= h; i++) { const t = i / h, x = cx + u * t * t, y = b - 6 - i + t * t * t * 6, w = t < 0.7 ? 2 : 1; for (let q = 0; q < w; q++) px.set(x + q, y, shade(R, 3 + t * 2.4 - q)); }
+  for (let j = 0; j < 7; j++) px.rect(cx - 1, b - 6 + j, 3, 1, j < 2 ? P.lime[5] : P.undyed[6]).set(cx + 1, b - 6 + j, j < 2 ? P.lime[3] : P.undyed[4]);
+  rim(px, 0.62, 0.35); return rec(px, cx, b, { sway: 0.7 });
+});
+def('potato_top', 3, (r, s, k) => {
+  const px = new Px(28, 24), cx = 14, b = 19, R = s === 'winter' ? P.litter : P.oak;
+  px.ellipse(cx, b, 9, 2.6, (x, y, u, v) => shade(P.soil, v < 0 ? 4 : 2));
+  for (const a of [-2.9, -0.25, -2.45, -0.7, -2, -1.15, -1.57]) leafOf(px, cx + r.range(-2, 2), b - 3, a + r.range(-0.15, 0.15), r.range(7, 10), 4.8, R, 3, r.range(-0.25, 0.25));
+  if (s !== 'winter') for (let i = 0; i < 3; i++) { const x = cx + r.int(-5, 5), y = b - r.int(9, 12); px.rect(x, y, 2, 2, P.limewash[6]).set(x, y, P.weld[5]); }
+  if (k !== 2) px.ellipse(cx + 6, b, 2.4, 1.6, (x, y, u, v) => shade(P.dirt, v < 0 ? 6 : 4)); rim(px, 0.62, 0.35); return rec(px, cx, b, { sway: 0.6 });
+});
+def('strawberry_plant', 4, (r, s) => {
+  const px = new Px(28, 18), cx = 14, b = 14, R = s === 'winter' ? P.litter : P.lime;
+  for (const a of [-3, -0.15, -2.6, -0.55, -2.1, -1.05, -1.57]) leafOf(px, cx + r.range(-1, 1), b - 2, a + r.range(-0.12, 0.12), r.range(5.5, 8.5), 4.6, R, 3, r.range(-0.2, 0.2));
+  if (s !== 'winter') for (let i = 0; i < 5; i++) { const x = cx + [-7, -3, 1, 5, 8][i] + r.int(-1, 1), y = b - r.int(0, 4); px.rect(x, y, 3, 2, P.madder[5]).set(x + 1, y + 2, P.madder[4]).set(x, y, P.madder[7] || P.madder[6]).set(x + 1, y - 1, P.lime[5]); }
+  rim(px, 0.62, 0.35); return rec(px, cx, b, { sway: 0.4 });
+});
+def('flax_stand', 4, (r, s) => {
+  const px = new Px(24, 30), cx = 12, b = 26, R = s === 'winter' || s === 'autumn' ? P.wheat : P.lime;
+  for (let i = 0; i < 9; i++) { const u = (i - 4) * 1.6 + r.range(-0.6, 0.6), h = r.range(15, 21), bend = u * 0.35; for (let j = 0; j <= h; j++) { const t = j / h; px.set(cx + u + bend * t * t, b - j, shade(R, 2 + t * 3)); if (j % 4 === 2 && t > 0.2) px.set(cx + u + bend * t * t + (j % 8 < 4 ? 1 : -1), b - j - 1, shade(R, 5)); } const x = cx + u + bend, y = b - h - 1; if (R === P.lime) px.rect(x - 1, y, 3, 2, P.woad[6]).set(x, y, P.woad[7] || P.limewash[6]).set(x + 1, y + 1, P.woad[4]); else px.rect(x, y, 2, 2, P.wheat[5]); }
+  rim(px, 0.62, 0.35); return rec(px, cx, b, { sway: 1 });
+});
 def('pumpkin', 4, (r, s, k) => {
   const px = new Px(38, 26), w = [7.5, 9, 6.5, 8][k - 1], h = [5.5, 6.5, 5, 7][k - 1], cx = 18, b = 21, cy = b - h + 0.5, R = k === 4 ? P.weld : P.tile;
   if (k !== 3) { let x = cx + 3, y = cy - h + 1; for (let i = 0; i < 14; i++) { px.set(x, y, P.lime[3]).set(x, y + 1, P.lime[1]); x += 0.9; y += Math.sin(i * 0.5) * 0.6 + 0.5; if (y > b) y = b; } leafOf(px, cx + w + 1, b - 1, -0.7, 8, 6, s === 'autumn' ? P.meadow : P.lime, 3); leafOf(px, cx - w + 1, b, -2.7, 6, 4.5, P.oak, 3); }
