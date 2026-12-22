@@ -7,13 +7,13 @@ import { Bank } from './bank.js';
 import { SPACES, SFX, FAUNA, DRUMS, noteStep } from './render.js';
 import { clamp } from './dsp.js';
 
-export const LIMIT = { sfx: 11, ui: 3, amb: 7, mus: 12, bell: 8, loop: 14 };
+export const LIMIT = { sfx: 10, ui: 2, amb: 6, mus: 14, bell: 8, loop: 14 }; // forty voices, plus beds
 const VOL = { master: 0.9, music: 0.7, sfx: 0.9, amb: 0.8 };
 
 export class Engine {
-  constructor(ctx, { rng = Math.random, seed = 1, offline = false } = {}) {
+  constructor(ctx, { rng = Math.random, seed = 1, offline = false, vol = {}, worker } = {}) {
     this.ctx = ctx; this.rand = rng; this.offline = offline;
-    this.bank = new Bank(ctx, { seed, sync: offline });
+    this.bank = new Bank(ctx, { seed, sync: offline, worker });
     this.voices = []; this.count = { sfx: 0, ui: 0, amb: 0, mus: 0, bell: 0, loop: 0 };
     this.lx = 0; this.ly = 0; this.space = ''; this.rooms = {}; this.last = new Map(); this.recent = new Map(); this.hush = 0; this.indoors = false; this.vol = { ...VOL };
     const G = (v = 1, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
@@ -24,8 +24,7 @@ export class Engine {
     ceil.curve = c; ceil.connect(ctx.destination);
     const comp = this.comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -15; comp.knee.value = 14; comp.ratio.value = 3.2; comp.attack.value = 0.006; comp.release.value = 0.24;
-    // Browsers add make-up gain inside the compressor; take most of it back so quiet stays quiet.
-    comp.connect(G(0.6, ceil));
+    comp.connect(G(1, ceil)); // browsers add make-up gain inside the compressor; with these settings it is close to unity
     this.master = G(this.vol.master, comp);
     this.hushG = G(1, this.master);
     this.hushF = ctx.createBiquadFilter(); this.hushF.type = 'lowpass'; this.hushF.frequency.value = 20000; this.hushF.Q.value = 0.5; this.hushF.connect(this.hushG);
@@ -39,34 +38,38 @@ export class Engine {
     // Music sits in its own room, always the same one: it is not in the world.
     this.hallIn = G(1);
     this.bank.want('space', 'hall', 0, (b) => { const v = ctx.createConvolver(); v.normalize = false; v.buffer = b; this.hallIn.connect(v); v.connect(G(1, this.duck)); });
-    this.setVolumes({});
+    this.setVolumes(vol, true);
   }
   get now() { return this.ctx.currentTime; }
   ramp(p, v, tc = 0.1) { p.setTargetAtTime(v, this.ctx.currentTime, tc); }
-  setVolumes(v) {
+  setVolumes(v, instantly = false) {
     for (const k in VOL) if (typeof v[k] === 'number' && v[k] === v[k]) this.vol[k] = clamp(v[k], 0, 1);
     const q = (x) => x * x * 0.4 + x * 0.6; // sliders feel more even this way
-    this.ramp(this.master.gain, q(this.vol.master), 0.03); this.ramp(this.bus.music.gain, q(this.vol.music), 0.05);
-    for (const b of [this.bus.sfx, this.bus.bell, this.bus.ui, this.send.sfx, this.send.bell]) this.ramp(b.gain, q(this.vol.sfx), 0.03);
-    this.ramp(this.bus.amb.gain, q(this.vol.amb), 0.05); this.ramp(this.send.amb.gain, q(this.vol.amb), 0.05);
+    const to = (g, x) => (instantly ? (g.gain.value = x) : this.ramp(g.gain, x, 0.04));
+    to(this.master, q(this.vol.master)); to(this.bus.music, q(this.vol.music));
+    for (const b of [this.bus.sfx, this.bus.bell, this.bus.ui, this.send.sfx, this.send.bell]) to(b, q(this.vol.sfx));
+    to(this.bus.amb, q(this.vol.amb)); to(this.send.amb, q(this.vol.amb));
   }
   setHush(h) {
     if (Math.abs(h - this.hush) < 0.015 && !(h === 0 && this.hush)) return; this.hush = h;
     this.ramp(this.hushF.frequency, 20000 * Math.pow(0.017, Math.pow(h, 0.7)), 0.22); this.ramp(this.hushG.gain, 1 - 0.8 * h, 0.22); this.ramp(this.thread.gain, 0.3 * h, 0.2);
   }
   // Rooms are built once and kept; only what goes *in* is crossfaded, so tails ring out where they began.
-  setSpace(name) {
-    if (name === this.space || !SPACES[name]) return; this.space = name;
-    const t = this.now;
-    for (const k in this.rooms) if (k !== name) { const p = this.rooms[k].gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + 0.35); }
-    if (this.rooms[name]) { const p = this.rooms[name].gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(1, t + 0.35); return; }
+  // An empty room is unplugged (see sweep) and costs nothing.
+  room(name, then) {
+    const r = this.rooms[name]; if (r) return then?.(r);
     this.bank.want('space', name, 0, (b) => {
-      if (this.rooms[name]) return;
-      const c = this.ctx.createConvolver(); c.normalize = false; c.buffer = b;
-      const inp = this.rooms[name] = this.G(0); this.roomIn.connect(inp); inp.connect(c); c.connect(this.G(SPACES[name].wet, this.sum));
-      if (this.space === name) inp.gain.linearRampToValueAtTime(1, this.now + 0.35);
+      if (!this.rooms[name]) { const c = this.ctx.createConvolver(), inp = this.G(0); c.normalize = false; c.buffer = b; inp.connect(c); c.connect(this.G(SPACES[name].wet, this.sum)); this.rooms[name] = { inp, on: false, off: 0 }; }
+      then?.(this.rooms[name]);
     });
   }
+  setSpace(name) {
+    if (name === this.space || !SPACES[name]) return; this.space = name;
+    for (const k in this.rooms) if (k !== name && this.rooms[k].on) { this.fade(this.rooms[k], 0); this.rooms[k].off = this.now + 0.5; }
+    this.room(name, (r) => { if (this.space !== name) return; if (!r.on) { this.roomIn.connect(r.inp); r.on = true; } this.fade(r, 1); });
+  }
+  fade(r, v) { const p = r.inp.gain, t = this.now; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + 0.35); }
+  sweep() { for (const k in this.rooms) { const r = this.rooms[k]; if (r.on && k !== this.space && this.now > r.off) { this.roomIn.disconnect(r.inp); r.on = false; } } }
 
   // --- voices -----------------------------------------------------------------------------------------------------
   admit(cat, prio) {

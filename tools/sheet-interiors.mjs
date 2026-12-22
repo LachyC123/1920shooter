@@ -1,6 +1,6 @@
 // Interiors workbench.
 //   node tools/sheet-interiors.mjs furniture [filter,filter] [scale]        contact sheet  -> .shots/sheet-furniture.png
-//   node tools/sheet-interiors.mjs rooms <kind[:seed[:owner]],...|all> [scale] [walk]  composed rooms -> .shots/sheet-rooms.png
+//   node tools/sheet-interiors.mjs rooms <kind[:seed[:owner | <wealth><style>]],...|all> [scale] [walk]  composed rooms -> .shots/sheet-rooms.png
 //   node tools/sheet-interiors.mjs validate [seeds]                         reachability, overlaps, data sanity
 //   node tools/sheet-interiors.mjs feet                                     refresh the FOOT table in src/world/interiors.js
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -31,7 +31,7 @@ if (mode === 'feet') { // measure every record once and write the table back
 }
 if (mode === 'rooms') {
   const { makeInterior, INTERIORS } = await import('../src/world/interiors.js'), list = arg === 'all' ? Object.keys(INTERIORS) : arg.split(','), out = [];
-  for (const q of list) { const [k, seed = 1, owner] = q.split(':'), r = makeInterior(k, +seed, owner ? { owner } : {}); out.push(await renderRoom(r, extra === 'walk')); const { reach } = await import('../src/world/interiors.js'), z = reach(r); console.log(k, r.title, `${r.w}x${r.h}`, r.objs.length + ' objs', z.bad.length ? 'BAD ' + z.bad.join('; ') : 'ok', z.lost ? 'lost ' + z.lost : ''); }
+  for (const q of list) { const [k, seed = 1, owner] = q.split(':'), r = makeInterior(k, +seed, /^\d/.test(owner || '') ? { wealth: +owner[0], style: owner.slice(1) || undefined } : owner ? { owner } : {}); out.push(await renderRoom(r, extra === 'walk')); const { reach } = await import('../src/world/interiors.js'), z = reach(r); console.log(k, r.title, `${r.w}x${r.h}`, r.objs.length + ' objs', z.bad.length ? 'BAD ' + z.bad.join('; ') : 'ok', z.lost ? 'lost ' + z.lost : ''); }
   savePng('.shots/sheet-rooms.png', sheet(out, Math.max(...out.map((o) => o.w), 800) + 24, 8), scale, P.ink[0]);
 }
 if (mode === 'validate') {
@@ -40,7 +40,7 @@ if (mode === 'validate') {
   const feet = (o) => { const f = FOOT[o.s]; return f ? (typeof f[0] === 'number' ? f : f[o.v - 1]) : null; };
   for (const [n, d] of Object.entries(FURNITURE)) for (let v = 1; v <= d.n; v++) { const a = JSON.stringify(rec(n, v).foot || null), b = JSON.stringify(feet({ s: n, v }) || null); if (a !== b && !(a === 'null' && b === '[0,0]')) add('FOOT', `${n} v${v} is ${b}, art says ${a}`, 0); }
   const jobs = []; for (const k of Object.keys(INTERIORS)) for (let s = 1; s <= seeds; s++) { jobs.push([k, s, {}]); if (k === 'home' || k === 'workshop') for (const wealth of [0, 1, 2, 3]) for (const style of ['timber', 'stone', 'lime']) jobs.push([k, s, { wealth, style }]); if (k === 'sunk') for (const owner of ['orla', 'tam', 'marl']) jobs.push([k, s, { owner }]); }
-  for (const [k, s, o] of jobs) { const r = makeInterior(k, s, o), q = reach(r); rooms++; if (JSON.stringify([...r.wall, r.objs]) !== JSON.stringify([...makeInterior(k, s, o).wall, r.objs])) add(k, 'not deterministic', s);
+  for (const [k, s, o] of jobs) { const r = makeInterior(k, s, o), q = reach(r); rooms++; const flatJson = (z) => JSON.stringify({ ...z, wall: [...z.wall], floor: [...z.floor] }); if (flatJson(r) !== flatJson(makeInterior(k, s, o))) add(k, 'not deterministic', s);
     if (r.w > 30 || r.h > 30) add(k, `too big ${r.w}x${r.h}`, s); q.bad.forEach((b) => add(k, b, s)); if (q.lost > 6) add(k, `${q.lost} free cells cut off`, s); if (!r.doors.length) add(k, 'no doors', s);
     for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) { const i = y * r.w + x; if (!r.wall[i] && !r.floor[i]) add(k, 'hole in floor', s); if ((x === 0 || y === 0 || x === r.w - 1 || y === r.h - 1) && !r.wall[i] && !r.doors.some((d) => d.x === x && d.y === y)) add(k, `ring open at ${x},${y}`, s); }
     const B = []; for (const o of r.objs) { used.add(o.s); if (!FURNITURE[o.s]) { add(k, 'unknown sprite ' + o.s, s); continue; } if (!(o.v >= 1 && o.v <= FURNITURE[o.s].n)) add(k, `${o.s} has no v${o.v}`, s); if (o.use && !USES.has(o.use)) add(k, 'unknown use ' + o.use, s); if (o.x < 0 || o.y < 0 || o.x > r.w * 16 || o.y > r.h * 16 + 4) add(k, `${o.s} outside the room`, s); if (!Number.isInteger(o.x) || !Number.isInteger(o.y)) add(k, `${o.s} off the pixel grid`, s);

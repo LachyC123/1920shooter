@@ -5,16 +5,16 @@ import { renderAsset, variants } from './render.js';
 const CAP = 56e6; // bytes of samples kept; least recently used go first
 
 export class Bank {
-  constructor(ctx, { seed = 1, sync = false } = {}) {
+  constructor(ctx, { seed = 1, sync = false, worker } = {}) {
     this.ctx = ctx; this.seed = seed; this.sync = sync;
     this.map = new Map(); this.wait = new Map(); this.queue = []; this.ids = new Map();
     this.bytes = 0; this.nid = 1; this.worker = null; this.busy = 0; this.timer = 0; this.dead = false; this.clock = 0;
-    if (!sync) this.hire();
+    if (!sync && worker !== false) this.hire(worker);
   }
-  hire() {
+  hire(url) {
     try {
       if (typeof Worker === 'undefined') return;
-      const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+      const w = new Worker(url || new URL('./worker.js', import.meta.url), { type: 'module' });
       w.onmessage = (e) => {
         const m = e.data; if (m.id === -1) { this.worker = w; return this.pump(); }
         const j = this.ids.get(m.id); this.ids.delete(m.id); this.busy--;
@@ -43,7 +43,6 @@ export class Bank {
     const key = `${kind}/${name}/${v}`, l = this.wait.get(key); if (l) l.push(cb); else this.wait.set(key, [cb]);
   }
   ask(key, kind, name, v, late = false) {
-    if (this.wait.has(key) && this.pending(key)) return;
     if (this.pending(key)) return;
     const j = { key, kind, name, v }; if (late) this.queue.push(j); else this.queue.unshift(j);
     this.pump();

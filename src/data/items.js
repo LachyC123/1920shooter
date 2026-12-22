@@ -99,7 +99,7 @@ Ar('hobnail_boots', "Hobnail Boots", 1, 45, 'feet', 3, 2, "Forty nails a side. G
 Ar('fur_boots', "Sealskin Boots", 2, 85, 'feet', 2, 7, "Seal without, hare within. In the North, boots are left to people in wills, and contested.", { region: 'frozen' });
 Ar('felt_slippers', "Felt Slippers", 2, 60, 'feet', 0, 3, "Undertenant house shoes. It's thought ill-bred to be heard through one's own floor, it being somebody's ceiling.", { fx: { quiet: 0.4 } });
 Ar('dune_sandals', "Dune Sandals", 1, 40, 'feet', 1, 0, "Soles like small tables. You don't so much walk the Golden Expanse as stay on top of it.", { region: 'golden', fx: { speed: 0.08 } });
-Ar('work_gloves', "Work Gloves", 0, 8, 'hands', 1, 1, "Stiff with pitch and set to the last owner's grip. He was left-handed and was carrying something heavy.", { fx: { mining: 0.05 } });
+Ar('work_gloves', "Work Gloves", 0, 11, 'hands', 1, 1, "Stiff with pitch and set to the last owner's grip. He was left-handed and was carrying something heavy.", { fx: { mining: 0.05 } });
 Ar('mittens', "Granny Damp's Mittens", 1, 18, 'hands', 0, 5, "Knitted by feel, in the dark, to her own pattern. There's room in each for a second, smaller hand.");
 Ar('ringers_gloves', "Ringer's Gloves", 2, 65, 'hands', 2, 2, "Fifty years of rope have worn a groove in the palm you could lay a finger along. Ambrose does, when he thinks he's alone.", { fx: { stam: 0.15 } });
 Ar('iron_gauntlets', "Iron Gauntlets", 2, 95, 'hands', 5, 0, "Good for holding a sword and hopeless for holding a cup. Take them off before you sign anything.", { fx: { dmg: 0.05 } });
@@ -135,22 +135,22 @@ Tr('tuned_bangle', "Tuned Bangle", 4, 650, { hear: 14, hushproof: 0.3 }, "Strike
 
 // ------------------------------------------------------------------ tools
 const To = (id, name, tier, value, tool, power, desc, x) => put('tool', id, name, tier, value, 1, desc, { tool, power, ...x });
-To('tin_lantern', "Tin Lantern", 0, 10, 'lantern', 1, "Pierced tin and horn windows. It belonged to the carrier before you, whose thumb is still scorched into the handle.", { light: 80 });
+To('tin_lantern', "Tin Lantern", 0, 25, 'lantern', 1, "Pierced tin and horn windows. It belonged to the carrier before you, whose thumb is still scorched into the handle.", { light: 80 });
 To('brass_lantern', "Brass Lantern", 2, 70, 'lantern', 2, "Ship's pattern, slung to stay upright in a gale. It swings in cellars, too, where there oughtn't to be any call for it.", { light: 120 });
 To('keepers_lamp', "Keeper's Lamp", 4, 700, 'lantern', 3, "A Wick lamp that has been handed on, set down and carried off by thieves, but so far as the wick can tell never once put out.", { light: 170, fx: { hushproof: 0.2 } });
-To('hatchet', "Hatchet", 0, 12, 'axe', 1, "For kindling, and for matters relating to chickens.");
+To('hatchet', "Hatchet", 0, 20, 'axe', 1, "For kindling, and for matters relating to chickens.");
 To('felling_axe', "Felling Axe", 1, 48, 'axe', 2, "Rook Aldous whets his on the lodge doorstep, and has very nearly got through the doorstep.");
 To('smoor_axe', "Smoor Axe", 3, 210, 'axe', 3, "Forged by one twin and hafted by the other. The balance is perfect and neither will say whose doing that is.");
 To('worn_pick', "Worn Pick", 0, 14, 'pick', 1, "Stamped PROPERTY OF THE OLD PATIENCE COMPANY. The company isn't in a position to ask for it back.");
 To('iron_pick', "Iron Pick", 1, 55, 'pick', 2, "Good for copper, iron and stubborn cellar floors. Corrow puts his stamp on both cheeks, so it can be sent home from either direction.");
 To('ironspine_pick', "Ironspine Pick", 3, 240, 'pick', 3, "It rings when it strikes. In the mountains they stop after the first blow and wait to hear whether anything rings back.", { region: 'ironspine' });
-To('spade', "Spade", 0, 12, 'shovel', 1, "Ash shaft, iron tongue. In Amberlow you knock before you dig.");
+To('spade', "Spade", 0, 21, 'shovel', 1, "Ash shaft, iron tongue. In Amberlow you knock before you dig.");
 To('sextons_spade', "Sexton's Spade", 2, 75, 'shovel', 2, "Narrow, long and bright with use. The sexton's rule was six foot and stop, whatever you hear.");
 To('quarries_trowel', "Quarrie's Trowel", 2, 40, 'shovel', 1, "A four-inch trowel worn to three. Dr Quarrie says the missing inch is distributed over eleven parishes.", { fx: { luck: 0.15 } });
 To('hazel_rod', "Hazel Rod", 0, 8, 'rod', 1, "Stick, string, hook, optimism.");
 To('cane_rod', "Split-Cane Rod", 1, 60, 'rod', 2, "Six slivers of cane, planed to a hair and glued. It takes a winter to make and one careless door to finish.");
 To('gills_rod', "Gill's Second Rod", 3, 230, 'rod', 3, "For Stillmere, and Stillmere only. Emeric Gill's first rod went in after the Old Reeve and has not been returned.");
-To('sickle', "Sickle", 0, 11, 'sickle', 1, "For nettles, reed and herb. It's left-handed, like a surprising number of things that come up out of the ground.");
+To('sickle', "Sickle", 0, 19, 'sickle', 1, "For nettles, reed and herb. It's left-handed, like a surprising number of things that come up out of the ground.");
 To('smith_hammer', "Smith's Hammer", 0, 16, 'hammer', 1, "Three pounds. Tib Stamp has filed off PROPERTY OF DAD and not yet put anything in its place.");
 To('rope', "Hemp Rope", 0, 10, 'rope', 1, "Sixty feet when bought. Rope shortens with use, as does the patience of the man at the other end.");
 To('climbing_irons', "Climbing Irons", 2, 90, 'climb', 1, "Strap-on spikes. The left one is a good deal newer than the right.", { slot: 'feet' });
@@ -162,12 +162,12 @@ To('handbell', "Handbell", 1, 45, 'bell', 1, "School pattern, oak handle. Hushli
 To('reading_glass', "Reading Glass", 1, 38, 'lens', 1, "For small print, splinters and lighting fires. Of the three the small print has done the most damage.");
 To('butterfly_net', "Butterfly Net", 0, 9, 'net', 1, "Muslin on a hazel hoop. Pip Sluice will rent it to you, and his terms are worse than the Toll's.");
 To('casting_net', "Casting Net", 2, 60, 'net', 2, "Weighted round the hem with lead shot, except in one corner, where there's a chess bishop.");
-To('billy_can', "Billy Can", 0, 9, 'cookpot', 1, "Dented to fit a carrier's hip. Everything cooked in it tastes slightly of the previous thing.");
+To('billy_can', "Billy Can", 0, 15, 'cookpot', 1, "Dented to fit a carrier's hip. Everything cooked in it tastes slightly of the previous thing.");
 To('cooking_pot', "Cooking Pot", 1, 35, 'cookpot', 2, "Cast iron, three legs, never washed with soap. The bottom quarter-inch is thought to be older than the Crown.");
 To('flint_and_steel', "Flint and Steel", 0, 6, 'flint', 1, "With a tin of charred linen for tinder. It was a christening gown, and there were eight children, so it had done its bit.");
-To('waterskin', "Waterskin", 0, 8, 'waterskin', 1, "Holds a day's water and gives all of it a faint opinion of goat.");
+To('waterskin', "Waterskin", 0, 11, 'waterskin', 1, "Holds a day's water and gives all of it a faint opinion of goat.");
 To('fiddle', "Sill's Old Fiddle", 2, 85, 'fiddle', 1, "The bass string won't hold its note. In the cellar of The Sunk Chimney it slips, every time, to the same wrong one.");
-To('hoe', "Hoe", 0, 9, 'hoe', 1, "For weeds. Bartle Hobday's turns up a brick about once a row, and he puts it back.");
+To('hoe', "Hoe", 0, 18, 'hoe', 1, "For weeds. Bartle Hobday's turns up a brick about once a row, and he puts it back.");
 To('bronze_hoe', "Bronze-Shod Hoe", 2, 64, 'hoe', 2, "Somebody has shod a hoe with a strip of old green bronze. Things come up quicker behind it, and lean towards the bell.");
 To('post_horn', "Post Horn", 0, 14, 'horn', 1, "One blast for arrival, two for departure, three for a fire. The regulations give no signal for lost.");
 
@@ -213,7 +213,7 @@ F('omelette', "Mushroom Omelette", 0, 9, 24, 18, "Two eggs, one pan, no second c
 F('boiled_egg', "Boiled Egg", 0, 3, 10, 10, "Four minutes. Smash the shell afterwards, or somebody will go to sea in it.");
 F('porridge', "Porridge", 0, 4, 14, 24, "Stirred the way the sun goes round. Below, they stir it the other way, and will show you their reasoning.", fx({ stam: 0.1 }, 180));
 F('ploughmans', "Ploughman's Lunch", 0, 12, 30, 30, "Bread, cheese, onion, and a gate to lean on while you look at what's left to do.");
-F('apple_pie', "Apple Pie", 1, 14, 28, 28, "Set on a sill to cool. Much Tolling has a by-law about what you're thinking.");
+F('apple_pie', "Apple Pie", 1, 20, 28, 28, "Set on a sill to cool. Much Tolling has a by-law about what you're thinking.");
 F('jam_tart', "Jam Tart", 0, 5, 10, 18, "One bite for an adult. Eleven for a child who is making it last.");
 F('honey_cake', "Honey Cake", 1, 16, 24, 34, "Dark, sticky, baked for wakes. People have been known to enquire after the poorly with a plate in hand.", fx({ luck: 0.08 }, 240));
 F('seed_cake', "Seed Cake", 0, 10, 18, 26, "The thing to bring when visiting downstairs. If they offer you a second slice you may ask about the ceiling.", fx({ haggle: 0.08 }, 240));
@@ -226,7 +226,7 @@ F('cider', "Pellow's Cider", 0, 5, 5, 18, "Cloudy, flat, and a good deal stronge
 F('mead', "Priory Mead", 3, 60, 20, 30, "The monks' last batch. They left off the year and wrote only 'soon'.", fx({ regen: 0.4, hushproof: 0.2 }, 240));
 F('tea', "Pot of Tea", 0, 3, 8, 22, "Hot, brown, load-bearing.", fx({ warm: 3, stam: 0.1 }, 180));
 F('elderflower_cordial', "Elderflower Cordial", 0, 6, 8, 24, "June, with a cork in it.");
-F('hot_milk', "Hot Milk", 0, 4, 12, 12, "With a skin on. Echo, who is eight, will trade you one secret for the skin.", fx({ warm: 4 }, 180));
+F('hot_milk', "Hot Milk", 0, 6, 12, 12, "With a skin on. Echo, who is eight, will trade you one secret for the skin.", fx({ warm: 4 }, 180));
 F('resin_bun', "Resin Bun", 1, 10, 18, 26, "Pine honey, pine nuts, possibly pine. In the Evergreen Wilds you chew forty times, because something is counting.", { region: 'evergreen', ...fx({ forage: 0.1 }, 240) });
 F('vestry_cod', "Vestry Cod", 1, 12, 22, 20, "Dried along the pew-backs between tides. Wants soaking overnight and forgiving in the morning.", { region: 'drowned', ...fx({ breath: 8 }, 240) });
 F('furnace_loaf', "Furnace Loaf", 1, 11, 20, 28, "Baked in nine seconds at the mouth of an Ironspine smelter. The crust has been used as a door.", { region: 'ironspine', ...fx({ def: 1 }, 240) });
@@ -516,6 +516,8 @@ Bk('beasts_with_corrections', "Beasts, with Corrections", 1, 24, "A bestiary wit
   "THATCHBACK. A docile beast of the hayfield. (No.)\nPOT-CRAB. Seldom leaves its jar. (It leaves it when you're asleep, to look at yours.)\nHUSHLING. Eats sound. Keep talking. (Keep singing. It doesn't like a tune, it can't find the end.)");
 Bk('hushwood_songbook', "Songs of the Hushwood", 2, 40, "Every page is ruled for music and there isn't a note on any of them. It has been well thumbed.",
   "You turn the pages for some time. Near the back someone has marked a rest, very small, with an arrow to it, and written: lovely.");
+Bk('toll_ledger', "Ledger of The Toll", 1, 32, "Income, outgoings and apologies, in Captain Dainty's round hand. The largest sum in it is paid out, every quarter, to nobody named.",
+  "Mon. Two carts, one bishop. Bishop let off, having no change.\nTues. Rain. Refunded four pence to a widow.\nQuarter day. Paid, as agreed, for the road to stay where it is. Did not ask again who collects.");
 Bk('cutters_log', "Log of the Cutter", 2, 55, "Wind, heading and depth of water, every day for a month. After that the depth of water is nil, for nineteen days, in the same calm hand.",
   "14th. Wind SW, fresh. Eleven fathoms. Cargo quiet.\n15th. Wind SW. Nil fathoms. Cargo ringing.\n16th. Nil fathoms. Mr Hask sent over the side to ask the way, and met a sheep.");
 Bk('wick_ledger', "Wick Mint Ledger", 2, 60, "Weight of bells received, weight of coin issued. The columns don't agree. The clerk has circled the difference, which grows.",
@@ -602,6 +604,7 @@ Lt('notice_to_quit', "Notice to Quit", 1, 6, "Served on a house, not its tenants
 Lt('unsent_letter', "Unsent Letter", 1, 5, "'My dear Ambrose,' it begins, and there it ends. It has been unfolded and refolded until it's nearly four letters.");
 Lt('rent_demand', "Account Rendered", 1, 6, "From Below, to Above. Footsteps, four hundred years of. Dripping. One piano.");
 Lt('tams_tally', "Tam's Tally", 1, 6, "Tam Weatherall's figures for Little Tolling, week by week. This month's is in red. He'd have had to go out and buy red.");
+Lt('yarrows_card', "Birthday Card, Not Sent", 1, 4, "From Yarrow to her mother, signed, stamped, and dated two years ago. The distance is a mile and a quarter.");
 Lt('isles_postcard', "Postcard from the Isles", 1, 5, "'Weather lovely. Island moved again. Will write when we know where we are.'", { region: 'shattered' });
 
 // ------------------------------------------------------------------ artefacts
@@ -625,6 +628,7 @@ Af('wick', 'lights', 'hour_candle', "Hour Candle", 2, 60, "Banded in red, an hou
 Af('wick', 'lights', 'lamp_cup', "Lamp Cup", 1, 38, "Blue glass, one of thousands that ran along the castle walls. The Undertenants remember it chiefly as a nuisance.");
 Af('wick', 'bellguard', 'guard_spur', "Bell-Guard's Spur", 1, 42, "The bell-guard had no horses. They wore the one spur, on the left, so as to be heard coming.");
 Af('wick', 'bellguard', 'guard_badge', "Bell-Guard's Badge", 1, 44, "A hollow silver bell with a plug of lead in it to stop it sounding. Regulation, in the last year of the war.");
+Af('crowned', 'sea', 'ship_bell_rope', "Ship's Bell-Rope", 2, 64, "Four fathoms of tarred plait, far too thick for a ship's bell. The end was not cut or worn. It was let go.");
 Af('wick', 'bellguard', 'guard_whistle', "Relief Whistle", 2, 58, "To be blown when the next watch comes on. There's no wear on it at all.");
 Af('wick', 'priory', 'priory_censer', "Priory Censer", 2, 70, "Still smells of something. It isn't incense. It's more the smell of a lamp just after.");
 Af('wick', 'priory', 'reliquary', "Reliquary", 3, 130, "A silver box with a crystal window and behind it, on velvet, a perfectly ordinary bootlace.");
@@ -738,7 +742,7 @@ Fu('longcase_clock', "Longcase Clock", 2, 120, 'clock', "It stood nearly seven f
 Fu('looking_glass', "Looking Glass", 2, 70, 'mirror', "The silvering's old. It is, at most, a quarter of a second late.");
 Fu('framed_view', "View of Little Tolling", 1, 30, 'painting', "Painted twelve years ago from the churchyard wall. There are steps up to all the doors.");
 Fu('iron_stove', "Iron Stove", 2, 85, 'stove', "Ironspine casting. Allow for one flue per roof, it says on the plate, and leaves a space for the number.");
-Fu('candle_stand', "Candle Stand", 0, 12, 'candlestick', "For the lowest room. You know the one.");
+Fu('candle_stand', "Candle Stand", 0, 17, 'candlestick', "For the lowest room. You know the one.");
 Fu('mushroom_lamp', "Mushroom Lamp", 2, 46, 'undertenant_lamp', "A Nether Tolling parlour lamp: one lamp-cap, one pot, water weekly, and compliment it if it droops.");
 Fu('potted_fern', "Potted Fern", 0, 10, 'plant_pot', "Thrives on neglect, gossip and cold tea.");
 Fu('birdcage', "Canary Cage", 1, 22, 'birdcage', "Wicker, the door wired open. The canary at Old Patience came and went as it liked, and one morning it went.");

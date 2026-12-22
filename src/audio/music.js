@@ -7,14 +7,14 @@ import { mtof, clamp, lerp } from './dsp.js';
 const AHEAD = 0.45;
 // Live, sliding voices. h: harmonic amplitudes (0 = saw), n: detuned copies, body: [freq, q, dB], lp: [quiet, loud] cutoff.
 const LINE = {
-  fiddle: { h: 0, n: 1, body: [[290, 3, 5], [520, 3, 3], [1150, 2, 4], [2900, 1.6, 6]], lp: [2600, 5200], vib: [5.7, 13], att: 0.022, rel: 0.045, glide: 0.012, air: [3400, 0.016], vol: 0.1, pan: 0.12, bow: 1 },
-  reed: { h: [1, 0.2, 0.5, 0.14, 0.27, 0.08, 0.13, 0.05, 0.07], n: 1, body: [[900, 1.4, 4]], lp: [900, 2300], vib: [4.8, 8], att: 0.055, rel: 0.13, glide: 0.018, air: [1900, 0.02], vol: 0.13, pan: 0.22 },
-  flute: { h: [1, 0.26, 0.1, 0.035, 0.012], n: 1, body: [], lp: [1400, 3400], vib: [5.1, 9], att: 0.07, rel: 0.16, glide: 0.02, air: [2300, 0.055], vol: 0.12, pan: -0.2 },
-  horn: { h: [1, 0.92, 0.74, 0.58, 0.42, 0.3, 0.2, 0.13, 0.08, 0.05], n: 1, body: [[480, 1.2, 3]], lp: [420, 1500], vib: [4.4, 4], att: 0.09, rel: 0.24, glide: 0.03, air: [900, 0.012], vol: 0.13, pan: -0.15 },
-  voice: { h: 0, n: 3, body: [[520, 4, 13], [980, 5, 9], [2700, 4, 7]], lp: [1100, 2100], vib: [5.0, 17], att: 0.2, rel: 0.34, glide: 0.06, air: [1500, 0.02], vol: 0.07, pan: 0, cut: 420 },
+  fiddle: { h: 0, n: 1, body: [[290, 3, 5], [520, 3, 3], [1150, 2, 4], [2900, 1.6, 6]], lp: [2600, 5200], vib: [5.7, 13], att: 0.022, rel: 0.045, glide: 0.012, air: [3400, 0.016], vol: 0.085, pan: 0.12, bow: 1 },
+  reed: { h: [1, 0.2, 0.5, 0.14, 0.27, 0.08, 0.13, 0.05, 0.07], n: 1, body: [[900, 1.4, 4]], lp: [900, 2300], vib: [4.8, 8], att: 0.055, rel: 0.13, glide: 0.018, air: [1900, 0.02], vol: 0.078, pan: 0.22 },
+  flute: { h: [1, 0.26, 0.1, 0.035, 0.012], n: 1, body: [], lp: [1400, 3400], vib: [5.1, 9], att: 0.07, rel: 0.16, glide: 0.02, air: [2300, 0.055], vol: 0.08, pan: -0.2 },
+  horn: { h: [1, 0.92, 0.74, 0.58, 0.42, 0.3, 0.2, 0.13, 0.08, 0.05], n: 1, body: [[480, 1.2, 3]], lp: [420, 1500], vib: [4.4, 4], att: 0.09, rel: 0.24, glide: 0.03, air: [900, 0.012], vol: 0.105, pan: -0.15 },
+  voice: { h: 0, n: 3, body: [[520, 4, 13], [980, 5, 9], [2700, 4, 7]], lp: [1100, 2100], vib: [5.0, 17], att: 0.2, rel: 0.34, glide: 0.06, air: [1500, 0.02], vol: 0.075, pan: 0, cut: 420 },
   voicelow: { h: 0, n: 2, body: [[380, 4, 12], [760, 5, 8]], lp: [700, 1100], vib: [4.4, 12], att: 0.7, rel: 1, glide: 0.1, air: [900, 0.02], vol: 0.09, pan: 0.1 },
   viol: { h: 0, n: 2, body: [[220, 3, 4], [440, 3, 3]], lp: [380, 900], vib: [4.2, 6], att: 0.9, rel: 1.4, glide: 0.05, air: [1800, 0.006], vol: 0.1, pan: -0.1 },
-  viollow: { h: 0, n: 2, body: [[180, 3, 4], [390, 3, 4], [1100, 2, 3]], lp: [700, 1700], vib: [5, 9], att: 0.05, rel: 0.09, glide: 0.02, air: [2400, 0.012], vol: 0.11, pan: 0.1, bow: 1 },
+  viollow: { h: 0, n: 2, body: [[180, 3, 4], [390, 3, 4], [1100, 2, 3]], lp: [700, 1700], vib: [5, 9], att: 0.05, rel: 0.09, glide: 0.02, air: [2400, 0.012], vol: 0.12, pan: 0.1, bow: 1 },
 };
 
 export class Line {
@@ -88,7 +88,7 @@ export class Piece {
   perform() {
     const S = this.S, R = this.E.rand, o = this.o, pick = (a) => a[Math.floor(R() * a.length)];
     let set = pick(S.tunes); if (!o.solo && !S.dry && set.length < 3 && R() < 0.5) set = [...set, pick(set)];
-    const human = S.stiff ? 0 : S.dry ? 0.006 : 0.011, never = S.never ?? -1, tr = S.tr || 0, off = Math.floor(R() * S.lead.length);
+    const human = S.stiff ? 0 : S.dry ? 0.006 : 0.011, never = S.never ?? -1, tr = S.tr || 0, off = this.theme === 'title' ? 0 : Math.floor(R() * S.lead.length);
     let T = 0.12, barNo = 0; const total = set.length;
     // Tempo is a property of the evening.
     const base = (30 / S.bpm) * (S.stiff ? 1 : 0.96 + R() * 0.08);
@@ -187,7 +187,7 @@ export class Piece {
     const e0 = this.ev[this.i]; if (e0 && this.t0 + e0.t < now - 0.2) this.t0 = now - e0.t + 0.05;
     while (this.i < this.ev.length) {
       const e = this.ev[this.i], t = this.t0 + e.t; if (t > now + AHEAD) break; this.i++;
-      if (e.k === 'n') E.note(e.i, e.p, { when: t, gain: e.v, pan: e.x * 0.9 + (e.p - 66) * 0.006, out: this.out, prio: e.v > 0.4 ? 2 : 1, cents: (S.flat && e.i === 'churchbell' ? S.flat : 0) });
+      if (e.k === 'n') E.note(e.i, e.p, { when: t, gain: e.v * 1.3, pan: e.x * 0.9 + (e.p - 66) * 0.006, out: this.out, prio: e.v > 0.4 ? 2 : 1, cents: (S.flat && e.i === 'churchbell' ? S.flat : 0) });
       else if (e.k === 'd') E.drum(e.i, { when: t, gain: e.v, out: this.out, prio: 1, rate: 0.98 + E.rand() * 0.04 });
       else if (e.k === 'l') (this.lines[e.i] ||= this.line(e.i)).note(Math.max(t, now + 0.02), e.p, e.d, e.v, !!e.x);
       else this.lines[e.i]?.rest(t);
@@ -220,7 +220,7 @@ export class Music {
     if (!S.wait && this.ended[theme] !== undefined) this.at = Math.max(this.at, this.ended[theme] + S.rest[0] * 0.6);
   }
   tick() {
-    const n = this.E.now;
+    const n = this.E.now; this.E.band = this.theme === 'tavern' && !!this.piece; // the fiddler in the corner sits in with the band
     for (let i = this.old.length - 1; i >= 0; i--) { this.old[i].tick(n); if (this.old[i].done) { this.old[i] = this.old[this.old.length - 1]; this.old.pop(); } }
     if (!this.theme) return;
     if (!this.piece) { if (n >= this.at) this.piece = new Piece(this.E, this.theme, this.E.duck); return; }

@@ -16,24 +16,29 @@ const glowR = (r) => r.map(g);
 const blend = (a, b, t) => a.map((c, i) => mix(c, shade(b, i), t)); // a coat between two palette ramps
 const INKV = C('#1a1430');
 
-// A canvas whose origin is the ground anchor.
+// A canvas whose origin is the ground anchor. It has spare room all round, so a lunge or a raised wing is never
+// cut off; `fit` trims every creature to the box its whole repertoire needs.
+const SPARE = 14;
 class Fig {
-  constructor(w, h, ax, ay) { this.w = w; this.h = h; this.ax = ax; this.ay = ay; this.p = new Px(w, h); }
-  layer() { return new Fig(this.w, this.h, this.ax, this.ay); }
-  set(x, y, c) { this.p.set(this.ax + Math.round(x), this.ay + Math.round(y), c); return this; }
+  constructor(w, h, ax, ay, m = SPARE) { this.m = m; this.w = w + 2 * m; this.h = h + 2 * m; this.ax = ax + m; this.ay = ay + m; this.p = new Px(this.w, this.h); this.x0 = this.y0 = 1e9; this.x1 = this.y1 = -1; }
+  layer() { const { m } = this; return new Fig(this.w - 2 * m, this.h - 2 * m, this.ax - m, this.ay - m, m); }
+  touch(x, y) { if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; }
+  set(x, y, c) { x = this.ax + Math.round(x); y = this.ay + Math.round(y); this.p.set(x, y, c); this.touch(x, y); return this; }
   on(x, y, c) { this.p.on(this.ax + Math.round(x), this.ay + Math.round(y), c); return this; }
   get(x, y) { return this.p.get(this.ax + Math.round(x), this.ay + Math.round(y)); }
   dots(list, c) { for (const [x, y] of list) this.on(x, y, c); return this; }
   // Composite another layer on top; pixels it borders are darkened, which draws the inner contour for free.
   put(f, seam = 0.34) {
-    const s = f.p || f, d = this.p, W = this.w;
-    if (seam) for (let y = 0; y < this.h; y++) for (let x = 0; x < W; x++) {
+    const s = f.p, d = this.p, W = this.w, X0 = Math.max(0, f.x0 - 1), X1 = Math.min(W - 1, f.x1 + 1), Y0 = Math.max(0, f.y0 - 1), Y1 = Math.min(this.h - 1, f.y1 + 1);
+    if (seam) for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
       const k = y * W + x; if (s.d[k] || !d.d[k]) continue;
       if ((y && s.d[k - W]) || (x && s.d[k - 1]) || (x < W - 1 && s.d[k + 1]) || (y < this.h - 1 && s.d[k + W])) d.d[k] = mix(d.d[k], INKV, seam);
     }
-    d.blit(s, 0, 0); return this;
+    for (let y = Y0; y <= Y1; y++) for (let k = y * W + X0; k <= y * W + X1; k++) if (s.d[k]) d.d[k] = s.d[k];
+    if (X1 >= X0 && Y1 >= Y0) { this.touch(X0, Y0); this.touch(X1, Y1); } return this;
   }
-  stamp(spr, x, y, seam = 0.34) { const l = this.layer(); l.p.blit(spr.p, this.ax + Math.round(x) - spr.ox, this.ay + Math.round(y) - spr.oy); return this.put(l, seam); }
+  stamp(spr, x, y, seam = 0.34) { return this.put(this.layer().blit(spr.p, Math.round(x) - spr.ox, Math.round(y) - spr.oy), seam); }
+  blit(px, x, y) { x += this.ax; y += this.ay; this.p.blit(px, x, y); this.touch(x, y); this.touch(x + px.w - 1, y + px.h - 1); return this; }
   // pts: [[x, y, r], ...]; the spine is smoothed. pat(lx, ly, nx, ny, u) may return another ramp for markings.
   tube(pts, R, o = {}) {
     const { lo = 1, hi = R.length - 2, pat = null, flat = 1, gain = 1, bias = 0 } = o, S = [], P0 = pts[0];
@@ -67,7 +72,7 @@ class Fig {
     }
     return this;
   }
-  poly(pts, fn) { this.p.poly(pts, fn); return this; } // buffer coordinates
+  poly(pts, fn) { const { m } = this; this.p.poly(pts.map(([x, y]) => [x + m, y + m]), (x, y) => fn(x - m, y - m)); for (const [x, y] of pts) this.touch(Math.round(x + m), Math.round(y + m)); return this; } // in the caller's box coordinates
   done(t = 0.8) { return this.p.outline(INK, t); }
 }
 // Ascii stamps. 0-6 first ramp, a-g second, A-G third, x ink, w white, y yellow, r tongue, h/H horn, p pink, * glow
@@ -488,7 +493,7 @@ function thatchback(v) {
   // The disguise: a haycock, slightly too tidy.
   const hay = (sz, br = 0, legs = 0, peek = 0, face = 0) => { const f = new Fig(W, H, ax, ay), b = -legs, d = f.layer();
     if (legs) for (const [x, k] of [[-7, 1], [6, 1], [-9, 0], [4, 0]]) f.limb([[x, -5], [x, 0]], [3], k ? up1(F, -1) : F, 3);
-    d.tube([[0, -5 + b, 11 * sz], [0, -9 + b, 9 * sz]], R, { lo: 0, hi: 2 }); d.p.each((x, y) => (y > ay + b ? 0 : undefined)); f.put(d, 0);
+    d.tube([[0, -5 + b, 11 * sz], [0, -9 + b, 9 * sz]], R, { lo: 0, hi: 2 }); d.p.each((x, y) => (y > f.ay + b ? 0 : undefined)); f.put(d, 0);
     const l = f.layer(); quills(l, 0, b - 1, 12.6 * sz, 19 * sz, R, { dir: (u, vv, r) => [u * 0.5 + (r - 0.5) * 0.3 + br * u * 0.5, 0.9 - br * 0.8], len: 6.5, seed: sd + 2, rows: 8, step: 1.9, floor: b }); f.put(l, 0);
     f.limb([[-1, -20 * sz + b], [-3, -23 * sz + b]], [1], R, 5); f.limb([[1, -20 * sz + b], [3, -22 * sz + b]], [1], R, 4); f.limb([[0, -20 * sz + b], [0, -23 * sz + b]], [1], R, 6);
     if (!legs) for (const [x, d] of [[-14, -2], [13, 2], [-9, -3], [9, 3]]) { f.set(x, 0, R[4]); f.set(x + Math.sign(d), 0, R[3]); }
@@ -535,7 +540,7 @@ function mirejaw() {
     const a = f.layer(); if (!p.sunk) { leg(a, -8, L4.hf, 1); leg(a, 9, L4.ff, 1); } f.put(a, 0);
     const b = f.layer(); b.tube([[-31 + bx, -2 + sw, 0.7], [-24 + bx, -3 - sw * 0.6, 1.9], [-16 + bx, -4 + by, 3], [-6 + bx, -5 + by, 4.2], [4 + bx, -5 + by, 4.4], [11 + bx, -5.4 + by, 3.8]], R, { lo: 1, hi: 5, pat: (x, y, nx, ny) => (ny > 0.45 ? L : null) }); for (let x = -27; x < 10; x += 3) b.on(x + bx, -4.6 + by - (x > -18 ? 2.6 + (x > -9 ? 1.6 : 0) : 0) + (x < -20 ? 0.6 : 0), R[2]); f.put(b, 0.4);
     moss(f, bx, by, [[-13, -8, 5], [-3, -9, 7], [7, -9, 3]]);
-    const c = f.layer(); if (!p.sunk) { leg(c, -10, L4.hn); leg(c, 7, L4.fn); } f.put(c, 0.3); f.stamp(S[p.head || 'side'], 13 + bx + (p.hx || 0), -5 + by + (p.hy || 0), 0.35); if (p.sunk) f.p.each((x, y) => (y > ay - p.sunk ? 0 : undefined)); return f.done(0.82); };
+    const c = f.layer(); if (!p.sunk) { leg(c, -10, L4.hn); leg(c, 7, L4.fn); } f.put(c, 0.3); f.stamp(S[p.head || 'side'], 13 + bx + (p.hx || 0), -5 + by + (p.hy || 0), 0.35); if (p.sunk) f.p.each((x, y) => (y > f.ay - p.sunk ? 0 : undefined)); return f.done(0.82); };
   const front = (p = {}, up) => { const f = new Fig(W, H, ax, ay), by = p.y || 0, L4 = p.legs || STAND, a = f.layer(); for (const [s, d, y] of [[-1, up ? L4.hn : L4.fn, up ? -1 : -2], [1, up ? L4.hf : L4.ff, up ? -1 : -2]]) { a.limb([[s * 4, -6 + by], [s * 7, -5 - d[1] + y], [s * 8, y + 1 - d[1] + Math.round(d[0] * 0.4)]], [2.6, 2, 2], R, 3); a.set(s * 9, y + 1 - d[1] + Math.round(d[0] * 0.4), R[5]); } f.put(a, 0);
     const b = f.layer(); b.tube(up ? [[0, -18 + by, 4.4], [0, -11 + by, 5], [0, -6 + by, 3.4], [(p.sw || 0) * 2, 0, 1.6], [(p.sw || 0) * 3, 3, 0.8]] : [[0, -17 + by, 3.4], [0, -10 + by, 5], [0, -8 + by, 5]], R, { lo: 1, hi: 5 }); if (up) f.stamp(S.up, 0, -21 + by, 0.3); f.put(b, 0.4); moss(f, 0, by, up ? [[-4, -14, 5], [1, -9, 4]] : [[-3, -15, 6]]); if (!up) f.stamp(S[p.headD || 'down'], 0, -6 + by + (p.fy || 0), 0.7); return f.done(0.82); };
   const q = { side, down: (p) => front(p), up: (p) => front(p, 1), W, H, ax, ay };
@@ -596,7 +601,7 @@ function dunescuttler() {
       if (view === 'up') { hd(); plates(f, P5.slice().map(([x, y, r, q]) => [x, y + by, r, q])); const t = f.layer(); fan(t); f.put(t, 0.35); } else { plates(f, P5.map(([x, y, r, q]) => [x, y + by, r, q])); hd(); } }
     return f.done(0.82); };
   const q = { side: (p) => mk('side', p), down: (p) => mk('down', p), up: (p) => mk('up', p), W, H, ax, ay };
-  const bury = (d) => { const o = mk('side', { y: d > 4 ? 3 : 1, tail: -2 }); o.each((x, y) => (y > ay - d ? 0 : undefined)); for (let x = -14 + d; x < 15 - d; x++) { const z = Math.round(hash2f(x, d, 3) * 2); o.set(ax + x, ay - d + z + 1, P.sand[4]); o.set(ax + x, ay - d + z + 2, P.sand[2]); } return o; };
+  const bury = (d) => { const o = mk('side', { y: d > 4 ? 3 : 1, tail: -2 }), X = ax + SPARE, Y = ay + SPARE; o.each((x, y) => (y > Y - d ? 0 : undefined)); for (let x = -14 + d; x < 15 - d; x++) { const z = Math.round(hash2f(x, d, 3) * 2); o.set(X + x, Y - d + z + 1, P.sand[4]); o.set(X + x, Y - d + z + 2, P.sand[2]); } return o; };
   return rec(q, { idle: views(q, [{}, { tail: 1 }, { tail: 1, open: 1 }, {}], 3), walk: views(q, seq(4, (i) => ({ step: i, tail: i & 1 })), 11), run: views(q, seq(4, (i) => ({ step: i, y: -(i & 1), tail: 2 })), 16), attack: { ...views(q, [{ x: -3, y: 1, open: 2, tail: -1, fy: -1 }, { x: -3, y: 1, open: 3, tail: -2, fy: -1 }, { x: 5, y: -1, open: 0, hx: 2, tail: 2, fy: 3 }, { x: 2, open: 1 }], 9), hit: 2 }, hurt: views(q, [{ x: -2, y: 1, open: 2, tail: 3 }], 6), sleep: { fps: 1, side: [bury(6), bury(6), bury(5), bury(6)] }, special: { fps: 8, side: [bury(6), bury(4), bury(2), mk('side', { y: -1, open: 3, tail: 2 })] } });
 }
 
@@ -622,7 +627,7 @@ function bird(o) {
     const k = f.layer(); for (const [a, c, q, open] of beak) if (!open || (open === 1 ? p.open : !p.open)) k.set(hx + a, hy + c + (p.open && c > 0 ? 1 : 0), q); if (o.crest) o.crest(k, hx, hy, p); f.put(k, 0.15); if (p.sleep) f.on(hx + o.eye[0], hy + o.eye[1], shade(HR, 1)); else f.set(hx + o.eye[0], hy + o.eye[1], o.eye[2] || P.ink[0]); if (o.eye[3] && !p.sleep) f.set(hx + o.eye[0] - 1, hy + o.eye[1], o.eye[3]);
     if (fly) { const l = f.layer(); wing(l, x + br * 0.5, yb - r * 0.2, x - 1.5, yb - r * 0.2 + NEAR[p.flap] * o.span, o.chord, Wg, { tone: 3, tip: o.tipR, at: o.tipAt, bar: o.bar }); f.put(l, 0.4); }
     else { const l = f.layer(), wr = r * (o.wr ?? 0.62), lift = p.wing || 0; if (lift) wing(l, x + br * 0.4, yb - r * 0.3, x - len * 0.9, yb - r * 0.3 - lift, o.chord, Wg, { tone: 3, tip: o.tipR, at: 0.5 }); else l.tube([[x + br * 0.42, yb - r * 0.12, wr], [x - len * 0.4, yb + tilt * 0.4, wr * 0.8], [x - len * (o.wl ?? 1.05), yb + tilt * 1.2, 0.6]], Wg, { lo: 1, hi: 5, pat: (a, c, nx, ny, u) => (u > (o.tipAt ?? 0.7) ? o.tipR || null : o.bar && Math.round(u * 10) === 4 ? up1(Wg, 2) : null) }); f.put(l, 0.38); }
-    if (p.water !== undefined) { f.p.each((a, c) => (c > ay - (o.draft ?? 2) ? 0 : undefined)); const d = f.done(0.82), wl = ay - (o.draft ?? 2) + 1; for (let i = -len - 3; i < len + 4; i++) if ((Math.round(i) * 3 + p.water * 2 + 60) % 7 > 1) d.set(ax + i, wl, P.water[(Math.round(i) + 60) % 4 ? 5 : 6]); for (let i = -len - 2 + p.water; i < len; i += 3) d.set(ax + i, wl + 1, P.water[4]); return d; }
+    if (p.water !== undefined) { f.p.each((a, c) => (c > f.ay - (o.draft ?? 2) ? 0 : undefined)); const d = f.done(0.82), wl = f.ay - (o.draft ?? 2) + 1; for (let i = -len - 3; i < len + 4; i++) if ((Math.round(i) * 3 + p.water * 2 + 60) % 7 > 1) d.set(f.ax + i, wl, P.water[(Math.round(i) + 60) % 4 ? 5 : 6]); for (let i = -len - 2 + p.water; i < len; i += 3) d.set(ax + i, wl + 1, P.water[4]); return d; }
     return f.done(o.ink ?? 0.8);
   };
   return { side, W, H, ax, ay, o };
@@ -721,7 +726,7 @@ function squirrel() {
 function frog(v) {
   const c = canvas(26, 18, 11, 14), R = v === 2 ? blend(P.cliff, P.mossc, 0.3) : P.lime, L = P.birchbark;
   const fr = (p = {}) => { const f = c.new(), y = p.y || 0; if (p.leap) { f.limb([[-3, -3 + y], [-7, -2 + y], [-10, -1 + y]], [2, 1.4, 1], R, 3); f.tube([[-3, -4 + y, 2], [2, -5.4 + y, 2.5]], R, { lo: 1, hi: 5, pat: (a, d, nx, ny) => (ny > 0.35 ? L : null) }); f.limb([[3, -4 + y], [6, -2 + y]], [1.4, 1], R, 4); f.ball(3.6, -7.4 + y, 1.2, 1.2, R, { lo: 3, hi: 6 }); f.set(4, -7.4 + y, P.ink[0]); return f.done(0.8); }
-    f.tube([[-3, -2.6, 2.3], [1.6, -3.8, 2.7]], R, { lo: 1, hi: 5, pat: (a, d, nx, ny) => (ny > 0.3 && nx > -0.4 ? L : null) }); if (p.throat) f.ball(4, -2.2, 1.8, 1.6, L, { lo: 3, hi: 5 }); const l = f.layer(); l.tube([[-2.6, -2, 2.1], [0, -1, 1]], R, { lo: 1, hi: 5 }); l.limb([[-4, 0], [0, 0]], [1], R, 4); l.limb([[2.6, -2], [3, 0], [4, 0]], [1.4, 1], R, 4); f.put(l, 0.35); f.ball(2.4, -6.2, 1.3, 1.2, R, { lo: 3, hi: 6 }); f.set(3, -6.2, p.blink ? R[2] : P.ink[0]); if (!p.blink) f.set(2, -6.4, P.gold2[4]); f.dots([[-3, -4], [-1, -5], [0, -4]], R[1]); return f.done(0.8); };
+    f.tube([[-3, -2.6, 2.3], [1.6, -3.8, 2.7]], R, { lo: 1, hi: 5, pat: (a, d, nx, ny) => (ny > 0.3 && nx > -0.4 ? L : null) }); if (p.throat) f.ball(3.8, -2.8, 1.3, 1.1, L, { lo: 2, hi: 4 }); const l = f.layer(); l.tube([[-2.6, -2, 2.1], [0, -1, 1]], R, { lo: 1, hi: 5 }); l.limb([[-4, 0], [0, 0]], [1], R, 4); l.limb([[2.6, -2], [3, 0], [4, 0]], [1.4, 1], R, 4); f.put(l, 0.35); f.ball(2.4, -6.2, 1.3, 1.2, R, { lo: 3, hi: 6 }); f.set(3, -6.2, p.blink ? R[2] : P.ink[0]); if (!p.blink) f.set(2, -6.4, P.gold2[4]); f.dots([[-3, -4], [-1, -5], [0, -4]], R[1]); return f.done(0.8); };
   return rec(c, { idle: strip(3, [fr(), fr({ throat: 1 }), fr(), fr({ throat: 1 }), fr({ blink: 1 }), fr()]), walk: strip(9, [fr(), fr({ leap: 1, y: -2 }), fr({ leap: 1, y: -4 }), fr({ leap: 1, y: 0 })]), sleep: strip(1, [fr({ blink: 1 }), fr({ blink: 1 })]), hurt: strip(6, [fr({ leap: 1, y: -1 })]), swim: strip(5, [fr({ leap: 1, y: 2 }), fr({ leap: 1, y: 3 })]) });
 }
 function snake() {
@@ -733,9 +738,11 @@ function snake() {
   return rec(c, { idle: strip(3, [coil(), coil({ tongue: 1 }), coil({ tongue: 2 }), coil(), coil()]), walk: strip(7, seq(4, slide)), run: strip(12, seq(4, slide)), attack: { fps: 8, side: [coil({ up: 1 }), coil({ up: 1, x: -4, y: 1, open: 1 }), strike(), coil({ up: 1, x: 1, tongue: 1 })], hit: 2 }, hurt: strip(6, [coil({ up: 1, x: -5, open: 1 })]), sleep: strip(1, [coil(), coil()]) });
 }
 function lizard() {
-  const c = canvas(30, 14, 14, 11), R = P.mossc, L = P.weld;
-  const fr = (p = {}) => { const f = c.new(), s = p.sw || 0, st = p.l || 0, a = f.layer(); for (const [x, d] of [[-3, -st], [3, st]]) a.limb([[x, -2], [x + 1 + d, 0]], [1], R, 2); f.put(a, 0); f.tube([[-12, -1.4 + s, 0.5], [-8, -1.6 - s, 0.9], [-3, -2.4, 1.6], [3, -2.8 - (p.up || 0) * 0.5, 1.7], [6, -3.2 - (p.up || 0), 1.3], [8.6, -2.8 - (p.up || 0), 0.8]], R, { lo: 1, hi: 5, pat: (x, y, nx, ny, u) => (ny > 0.4 ? L : (Math.floor(u * 26) % 3 === 0 && ny > -0.4) ? P.umber : null) }); for (const [x, d] of [[-3, st], [3, -st]]) f.limb([[x, -1.6], [x + d - 1, 0], [x + d + 1, 0]], [1], R, 4); f.set(7, -4 - (p.up || 0), P.ink[0]); return f.done(0.8); };
-  return rec(c, { idle: strip(2, [fr(), fr({ up: 1 }), fr({ up: 1 }), fr()]), walk: strip(10, [fr({ l: 1, sw: 1 }), fr(), fr({ l: -1, sw: -1 }), fr()]), run: strip(18, [fr({ l: 2, sw: 1 }), fr({ l: 0 }), fr({ l: -2, sw: -1 }), fr({ l: 0 })]), sleep: strip(1, [fr(), fr()]), hurt: strip(6, [fr({ sw: 2 })]) });
+  const c = canvas(30, 14, 14, 11), R = blend(P.weld, P.greywood, 0.45), D = P.umber, L = P.undyed;
+  const fr = (p = {}) => { const f = c.new(), s = p.sw || 0, st = p.l || 0, u = p.up || 0, a = f.layer(); for (const [x, d] of [[-3, -st], [3, st]]) a.limb([[x, -2], [x + 1 + d, 0]], [1], R, 1); f.put(a, 0);
+    f.tube([[-12, -1 + s, 0.5], [-8, -1.4 - s, 0.9], [-3, -2.2, 1.7], [3, -2.6 - u * 0.5, 1.8]], R, { lo: 1, hi: 5, pat: (x, y, nx, ny, t) => (ny > 0.45 ? L : Math.abs(ny) < 0.3 && t > 0.2 ? D : null) }); const h = f.layer(); h.tube([[4, -3 - u * 0.6, 1.4], [6.4, -3.6 - u, 1.7], [9, -3 - u, 0.8]], R, { lo: 2, hi: 6 }); f.put(h, 0.3); for (const [x, d] of [[-3, st], [3, -st]]) f.limb([[x, -1.6], [x + d - 1, 0], [x + d + 1, 0]], [1], R, 5);
+    f.done(0.72); f.set(7, -4 - u, p.shut ? D[2] : P.ink[0]); if (!p.shut) f.set(6, -4 - u, P.gold2[4]); return f.p; };
+  return rec(c, { idle: strip(2, [fr(), fr({ up: 1 }), fr({ up: 1 }), fr()]), walk: strip(10, [fr({ l: 1, sw: 1 }), fr(), fr({ l: -1, sw: -1 }), fr()]), run: strip(18, [fr({ l: 2, sw: 1 }), fr({ l: 0 }), fr({ l: -2, sw: -1 }), fr({ l: 0 })]), sleep: strip(1, [fr({ shut: 1 }), fr({ shut: 1 })]), hurt: strip(6, [fr({ sw: 2 })]) });
 }
 function rat() {
   const R = blend(P.greywood, P.umber, 0.4), PK = P.skin[4], k = K(R, up1(R, 1), PK), q = beast({ R, L: up1(R, 1), D: null, legR: PK, h: 1.6, y: -3.6, x0: -4, x1: 2, rr: 2.9, rm: 2.7, rc: 2.2, hx: 5, hy: -4.2, lw: [1.4, 1, 1], tone: 1, footC: PK[2], bend: [0, -0.3], front: 2.2, box: [36, 18, 20, 14], thigh: null, shoulder: null, neck: (a, b, bx, by) => [[2 + bx, -3.8 + by, 2.1], [a - 0.6, b + 0.2, 1.6]], neckPat: () => null,
@@ -746,7 +753,7 @@ function rat() {
 }
 function mole() {
   const c = canvas(26, 16, 12, 12), R = P.char, PK = P.skin[4], fr = (p = {}) => { const f = c.new(), s = p.s || 0, n = p.n || 0; f.limb([[-6, -3], [-8, -4]], [1], PK, 1); f.limb([[-4, -1], [-5 + s, 0]], [2, 1], PK, 1); f.tube([[-3.6, -3.4, 3], [1.4, -3.4, 3], [5 + n, -2.8, 1.5]], R, { lo: 1, hi: 5 }); f.limb([[6 + n, -2.6], [8 + n, -2.6]], [1.6, 1], PK, 2); const l = f.layer(); l.limb([[2.4 - s, -2], [4.4 - s, 0]], [3, 2.6], PK, 2); l.set(6 - s, 0, P.birchbark[4]); l.set(6 - s, -1, P.birchbark[4]); f.put(l, 0.4); return f.done(0.82); };
-  const hill = (k) => { const f = c.new(), S = P.soil; if (k > 0) { const l = f.layer(), y = -2 - k * 2; l.tube([[0, y + 3, 2.8], [0, y, 2.6]], R, { lo: 1, hi: 5 }); f.put(l, 0); f.set(0, y - 1, PK[2]); f.set(1, y - 1, PK[1]); f.set(0, y - 2, PK[3]); if (k > 1) for (const t of [-1, 1]) { f.ball(t * 4, y + 2, 1.6, 1.4, PK, { lo: 1, hi: 3 }); f.set(t * 5, y, P.birchbark[4]); f.set(t * 3, y, P.birchbark[4]); } } const m = f.layer(); m.tube([[-5, -0.6, 2], [0, -1.6, 3.4], [5, -0.6, 2]], S, { lo: 1, hi: 5 }); m.p.each((x, y) => (y > c.ay ? 0 : undefined)); for (const [x, y] of [[-6, -2], [-3, -4], [2, -4], [5, -2], [0, -2], [-1, -5]]) m.set(x, y, S[5]); f.put(m, 0.4); return f.done(0.82); };
+  const hill = (k) => { const f = c.new(), S = P.soil; if (k > 0) { const l = f.layer(), y = -2 - k * 2; l.tube([[0, y + 3, 2.8], [0, y, 2.6]], R, { lo: 1, hi: 5 }); f.put(l, 0); f.set(0, y - 1, PK[2]); f.set(1, y - 1, PK[1]); f.set(0, y - 2, PK[3]); if (k > 1) for (const t of [-1, 1]) { f.ball(t * 4, y + 2, 1.6, 1.4, PK, { lo: 1, hi: 3 }); f.set(t * 5, y, P.birchbark[4]); f.set(t * 3, y, P.birchbark[4]); } } const m = f.layer(); m.tube([[-5, -0.6, 2], [0, -1.6, 3.4], [5, -0.6, 2]], S, { lo: 1, hi: 5 }); m.p.each((x, y) => (y > m.ay ? 0 : undefined)); for (const [x, y] of [[-6, -2], [-3, -4], [2, -4], [5, -2], [0, -2], [-1, -5]]) m.set(x, y, S[5]); f.put(m, 0.4); return f.done(0.82); };
   return rec(c, { idle: strip(4, [fr(), fr({ n: 1 }), fr(), fr({ n: 1 })]), walk: strip(7, [fr({ s: 1 }), fr({ s: 0 }), fr({ s: -1 }), fr({ s: 0, n: 1 })]), special: strip(5, [hill(0), hill(1), hill(2), hill(2), hill(1), hill(0)]), sleep: strip(1, [hill(0), hill(0)]), hurt: strip(6, [fr({ s: 2 })]) });
 }
 const BATC = blend(P.umber, P.plum, 0.4);
@@ -774,16 +781,17 @@ function fishShadow(v, blind) {
 }
 function snail() {
   const c = canvas(28, 20, 13, 16), B = blend(P.murk, P.undyed, 0.4), G = [P.spore[1], P.spore[1], g(P.spore[2]), g(P.spore[3]), g(P.spore[3]), g(P.spore[4])];
-  const fr = (p = {}) => { const f = c.new(), s = p.s || 0, e = p.e || 0; if (!p.hide) { f.tube([[-9 - s, -0.6, 0.8], [-4, -1.2, 1.5], [3, -1.6, 1.8], [7 + s, -3.4 - e * 0.4, 1.6]], B, { lo: 2, hi: 6 }); f.p.each((x, y) => (y > c.ay ? 0 : undefined)); f.limb([[7 + s, -4], [9 + s, -8 - e]], [1], B, 5); f.limb([[8 + s, -4], [11 + s, -6.6 - e]], [1], B, 4); f.set(9 + s, -9 - e, P.ink[1]); f.set(11 + s, -7.6 - e, P.ink[1]); }
-    const l = f.layer(); l.tube([[-2, -6.4, 5.4]], P.teal, { lo: 1, hi: 4 }); const cx = -1.6, cy = -6; for (let a = 0; a < 13; a += 0.12) { const r = 0.5 + a * 0.36; if (r > 4.9) break; l.on(cx + Math.cos(a + 0.6) * r, cy + Math.sin(a + 0.6) * r, G[(p.dim ? 2 : 3) + (Math.cos(a + 2.6) > 0 ? 1 : 0) + ((p.t || 0) && a > 6 && a < 9 ? 1 : 0)]); } l.on(-4, -10, G[5]); f.put(l, 0.4); if (p.hide) for (let x = -5; x < 3; x++) f.set(x, 0, B[3]); return f.done(0.8); };
+  const fr = (p = {}) => { const f = c.new(), s = p.s || 0, e = p.e || 0; if (!p.hide) { f.tube([[-9 - s, -0.6, 0.8], [-4, -1.2, 1.5], [3, -1.6, 1.8], [7 + s, -3.4 - e * 0.4, 1.6]], B, { lo: 2, hi: 6 }); f.p.each((x, y) => (y > f.ay ? 0 : undefined)); }
+    const l = f.layer(); l.tube([[-2, -6.4, 5.4]], P.teal, { lo: 1, hi: 4 }); const cx = -1.6, cy = -6; for (let a = 0; a < 13; a += 0.12) { const r = 0.5 + a * 0.36; if (r > 4.9) break; l.on(cx + Math.cos(a + 0.6) * r, cy + Math.sin(a + 0.6) * r, G[(p.dim ? 2 : 3) + (Math.cos(a + 2.6) > 0 ? 1 : 0) + ((p.t || 0) && a > 6 && a < 9 ? 1 : 0)]); } l.on(-4, -10, G[5]); f.put(l, 0.4); if (p.hide) for (let x = -5; x < 3; x++) f.set(x, 0, B[3]); f.done(0.8);
+    if (!p.hide) for (const [x, y, h] of [[7 + s, -5, 4 + e], [10 + s, -4, 3 + e]]) { for (let k = 0; k <= h; k++) f.set(x + (k > 1 ? 1 : 0), y - k, B[k === h ? 6 : 5]); f.set(x + 1, y - h - 1, P.ink[1]); } return f.p; };
   return rec(c, { idle: strip(2, [fr(), fr({ e: 1 }), fr({ e: 1, t: 1 }), fr({ t: 1 })]), walk: strip(3, [fr(), fr({ s: 1 }), fr({ s: 2, t: 1 }), fr({ s: 1, t: 1 })]), graze: strip(2, [fr({ e: -2 }), fr({ e: -3 })]), sleep: strip(1, [fr({ hide: 1, dim: 1 }), fr({ hide: 1, dim: 1, t: 1 })]), hurt: strip(6, [fr({ hide: 1 })]) }, { lights: [[-2, -6, 40, 'spore']] });
 }
 function stoneToad() {
   const c = canvas(40, 30, 19, 25), R = P.rock, M = P.moss, pit = (f, dx, dy) => { for (const [x, y] of [[-6, -9], [-1, -12], [4, -8], [-9, -5], [1, -6]]) { f.on(x + dx, y + dy, R[2]); f.on(x + 1 + dx, y + dy, R[2]); f.on(x + dx, y + 1 + dy, R[5]); } const l = f.layer(); for (let x = -9; x < 4; x++) for (let y = -15; y < -7; y++) if (f.get(x + dx, y + dy) && vnoise(x * 0.4 + 5, y * 0.5, 8) > 0.58) l.set(x + dx, y + dy, M[y < -12 ? 4 : 2 + ((x + y) & 1)]); f.put(l, 0.15); };
   const body = (f, y, b) => f.tube([[-5, -5 + y, 5.4 + b], [2, -6.4 + y, 6 + b], [7, -6 + y, 4.4]], R, { lo: 1, hi: 6, flat: 0.98 });
-  const fr = (p = {}) => { const f = c.new(), y = p.y || 0, b = p.b || 0; body(f, y, b); if (p.rock) { f.p.each((X, Y) => (Y > c.ay ? 0 : undefined)); pit(f, 0, y); f.on(9, -4, R[1]); f.on(10, -4, R[1]); f.on(8, -4, R[1]); for (const x of [-12, -7, 6, 11]) { f.set(x, 0, P.grass[4]); f.set(x, -1, P.grass[5]); } return f.done(0.82); }
+  const fr = (p = {}) => { const f = c.new(), y = p.y || 0, b = p.b || 0; body(f, y, b); if (p.rock) { f.p.each((X, Y) => (Y > f.ay ? 0 : undefined)); pit(f, 0, y); f.on(9, -4, R[1]); f.on(10, -4, R[1]); f.on(8, -4, R[1]); for (const x of [-12, -7, 6, 11]) { f.set(x, 0, P.grass[4]); f.set(x, -1, P.grass[5]); } return f.done(0.82); }
     pit(f, 0, y); const l = f.layer(); l.tube([[-5, -3.6 + y, 3.6], [-1 + (p.h || 0), -1.4, 1.4]], R, { lo: 1, hi: 5 }); l.limb([[-6 + (p.h || 0), -(p.hl || 0)], [1 + (p.h || 0), -(p.hl || 0)]], [2], R, 3); l.limb([[7, -4 + y], [8 + (p.a || 0), -(p.al || 0)], [11 + (p.a || 0), -(p.al || 0)]], [3, 2, 1.6], R, 3); f.put(l, 0.35); const e = f.layer(); e.ball(8, -11 + y, 2.4, 2.2, R, { lo: 2, hi: 6 }); f.put(e, 0.35); if (p.shut) f.set(9, -11 + y, R[1]); else { f.set(8, -11 + y, P.gold2[4]); f.set(9, -11 + y, P.ink[0]); f.set(10, -11 + y, P.gold2[3]); } for (let x = 7; x < 13; x++) f.on(x, -5 + y + (x > 10 ? -1 : 0), R[1]); return f.done(0.82); };
-  const face = (up, p = {}) => { const f = c.new(), y = p.y || 0; f.tube([[0, -10 + y, 6.4], [0, -6 + y, 7.6 + (p.b || 0)]], R, { lo: 1, hi: 6 }); f.p.each((X, Y) => (Y > c.ay + y ? 0 : undefined)); pit(f, 2, y - 1); const l = f.layer(); for (const t of [-1, 1]) l.limb([[t * 7, -4 + y], [t * 8, 0], [t * 10, 0]], [3, 2.4], R, 3); f.put(l, 0.3); if (!up) { for (const t of [-1, 1]) { const e = f.layer(); e.ball(t * 5, -13 + y, 2.4, 2.2, R, { lo: 2, hi: 6 }); f.put(e, 0.4); f.set(t * 5, -13 + y, P.ink[0]); f.set(t * 5 - 1, -13 + y, P.gold2[4]); f.set(t * 5 + 1, -13 + y, P.gold2[3]); } for (let x = -6; x <= 6; x++) f.on(x, -6 + y - (Math.abs(x) > 4 ? 1 : 0), R[1]); } return f.done(0.82); };
+  const face = (up, p = {}) => { const f = c.new(), y = p.y || 0; f.tube([[0, -10 + y, 6.4], [0, -6 + y, 7.6 + (p.b || 0)]], R, { lo: 1, hi: 6 }); f.p.each((X, Y) => (Y > f.ay + y ? 0 : undefined)); pit(f, 2, y - 1); const l = f.layer(); for (const t of [-1, 1]) l.limb([[t * 7, -4 + y], [t * 8, 0], [t * 10, 0]], [3, 2.4], R, 3); f.put(l, 0.3); if (!up) { for (const t of [-1, 1]) { const e = f.layer(); e.ball(t * 5, -13 + y, 2.4, 2.2, R, { lo: 2, hi: 6 }); f.put(e, 0.4); f.set(t * 5, -13 + y, P.ink[0]); f.set(t * 5 - 1, -13 + y, P.gold2[4]); f.set(t * 5 + 1, -13 + y, P.gold2[3]); } for (let x = -6; x <= 6; x++) f.on(x, -6 + y - (Math.abs(x) > 4 ? 1 : 0), R[1]); } return f.done(0.82); };
   const q = { ...c, side: fr, down: (p) => face(0, p), up: (p) => face(1, p) }, w = [{}, { y: -2, h: -3, a: 2, al: 3 }, { y: -4, h: -4, hl: 3, a: 3, al: 4 }, { y: 1, h: 1, a: 1 }];
   return rec(q, { idle: views(q, [{}, { b: 0.5 }, { b: 0.5 }, {}, { shut: 1 }], 2), walk: views(q, w, 6), hurt: views(q, [{ y: 1, shut: 1 }], 5), sleep: strip(0.8, [fr({ rock: 1, y: 2 }), fr({ rock: 1, y: 2 }), fr({ rock: 1, y: 2, b: 0.4 }), fr({ rock: 1, y: 2 })]), special: strip(4, [fr({ rock: 1, y: 2 }), fr({ y: 2, shut: 1 }), fr({ y: 1 }), fr()]) });
 }
@@ -897,12 +905,12 @@ function mossback() {
       let i = 0.6 + 5.4 * cl((-0.52 * nx - 0.66 * ny + 0.46 * nz + 0.36) / 1.24, 0, 1); const edge = d2 - d1; if (edge < 0.04) i -= 2; else if (edge < 0.09) i += 0.7; else if (Math.floor(d1 * 26) % 3 === 0) i -= 0.7; let RR = SH; const m = vnoise(x * 0.13 + 7, y * 0.16 + 3, 21) + (-ny) * 0.28; if (m > 0.72 && edge > 0.03) { RR = P.moss; i = i * 0.8 + (vnoise(x * 0.8, y * 0.8, 4) > 0.6 ? 0.8 : -0.1); } if (y > 3) { RR = SH; i = 1.4 + ((x + 60) % 7 < 1 ? -1 : 0.8) - (nx > 0.4 ? 0.7 : 0); } f.set(x, cy + y, shade(RR, Math.round(cl(i, 0, RR.length - 1)))); }
     const l = f.layer(); for (let n = 0; n < 60; n++) { const x = Math.round((hash2f(n, 1, 5) * 2 - 1) * rx * 0.86), yy = cy - Math.sqrt(1 - (x / rx) ** 2) * ry * (0.62 + hash2f(n, 2, 5) * 0.38), hgt = 1 + Math.floor(hash2f(n, 3, 5) * 4); l.limb([[x, yy], [x + (n % 3) - 1, yy - hgt]], [1], P.meadow, 2 + (n % 4)); if (n % 11 === 0) l.set(x, yy - hgt, P.blossom[5]); if (n % 13 === 0) l.set(x, yy - hgt, P.weld[5]); } f.put(l, 0.1);
     for (const [x, y] of [[-rx * 0.62, cy - ry * 0.3], [-rx * 0.55, cy - ry * 0.2], [rx * 0.58, cy - ry * 0.35]]) { const m = f.layer(); m.limb([[x, y], [x, y - 2]], [1], P.birchbark, 4); m.ball(x, y - 3, 2, 1.3, P.tile, { lo: 2, hi: 6 }); f.put(m, 0.4); } // mushrooms, rent-free
-    const t = f.layer(); t.p.blit(tree.px, ax - 7 - tree.ax, ay + cy - ry + 4 - tree.ay); f.put(t, 0.3); return f.p; };
-  const S1 = shell(37, 25, 0), S2 = shell(31, 27, 0), over = (f, s, dy) => { const l = f.layer(); l.p.blit(s, 0, dy); f.put(l, 0.5); };
+    const t = f.layer(); t.blit(tree.px, -7 - tree.ax, cy - ry + 4 - tree.ay); f.put(t, 0.3); return f.p; };
+  const S1 = shell(37, 25, 0), S2 = shell(31, 27, 0), over = (f, s, dy) => { const l = f.layer(); l.blit(s, -l.ax, dy - l.ay); f.put(l, 0.5); };
   const wr = (x, y, nx, ny, u) => (Math.floor((u ?? 0) * 11) % 2 && ny < 0.5 ? up1(SK, -1) : null);
-  const leg = (f, x, d, li, dark, w = 5) => { const l = f.layer(), R = dark ? up1(SK, -1) : SK; l.tube([[x, -11, w], [x + d * 0.6, -6 - li, w * 0.92], [x + d, -2.6 - li, w * 0.96]], R, { lo: 1, hi: 5 }); l.p.each((X, Y) => (Y > ay - li ? 0 : undefined)); for (const a of [-3, 0, 3]) { l.set(x + d + a + 1, -li, P.undyed[dark ? 2 : 4]); l.set(x + d + a, -li, P.undyed[dark ? 1 : 3]); } for (const [a, b] of [[-2, -6], [1, -8], [2, -4], [-3, -9]]) l.on(x + d + a, b - li, R[1]); f.put(l, 0.35); };
+  const leg = (f, x, d, li, dark, w = 5) => { const l = f.layer(), R = dark ? up1(SK, -1) : SK; l.tube([[x, -11, w], [x + d * 0.6, -6 - li, w * 0.92], [x + d, -2.6 - li, w * 0.96]], R, { lo: 1, hi: 5 }); l.p.each((X, Y) => (Y > l.ay - li ? 0 : undefined)); for (const a of [-3, 0, 3]) { l.set(x + d + a + 1, -li, P.undyed[dark ? 2 : 4]); l.set(x + d + a, -li, P.undyed[dark ? 1 : 3]); } for (const [a, b] of [[-2, -6], [1, -8], [2, -4], [-3, -9]]) l.on(x + d + a, b - li, R[1]); f.put(l, 0.35); };
   const headS = (f, x, y, p) => { const n = f.layer(); n.tube([[28, -14 + (p.y || 0), 6], [x - 6, y + 4, 4.8], [x, y, 4.6]], SK, { lo: 1, hi: 5, pat: wr }); f.put(n, 0.4); const h = f.layer(); h.tube([[x, y - 1, 5.2], [x + 5, y, 4.2], [x + 8, y + 1, 2.6]], SK, { lo: 1, hi: 5 }); h.limb([[x + 10, y - 1], [x + 11, y + 2]], [2, 1], P.undyed, 2); for (let i = 1; i < 10; i++) h.on(x + i, y + 3 - (i > 7 ? 1 : 0), SK[0]); if (p.open) for (let i = 4; i < 10; i++) h.on(x + i, y + 4, P.madder[2]); f.put(h, 0.35); f.on(x + 5, y - 2, p.shut ? SK[1] : P.ink[0]); f.on(x + 4, y - 2, p.shut ? SK[1] : P.gold2[4]); f.on(x + 6, y - 2, SK[1]); for (const i of [3, 4, 5, 6]) f.on(x + i, y - 3, SK[1]); f.on(x + 4, y, SK[1]); f.on(x + 3, y + 1, SK[1]); for (const [a, b] of [[-2, 6], [0, 7], [2, 6], [4, 6]]) f.limb([[x + a, y + 4], [x + a - 1, y + b + (a & 2 ? 2 : 0)]], [1], P.moss, a & 2 ? 3 : 2); };
-  const side = (p = {}) => { const f = new Fig(W, H, ax, ay), L = p.legs || STAND, y = p.y || 0; if (!p.noLegs) { leg(f, -20, L.hf[0], L.hf[1], 1); leg(f, 25, L.ff[0], L.ff[1], 1); } f.tube([[-34, -9 + y, 3], [-41, -6 + y + (p.tail || 0), 1.2]], SK, { lo: 1, hi: 4 }); if (!p.noHead) headS(f, 45 + (p.hx || 0), -19 + y + (p.hy || 0), p); if (!p.noLegs) { leg(f, -27, L.hn[0], L.hn[1], 0, 5.6); leg(f, 18, L.fn[0], L.fn[1], 0, 5.6); } over(f, S1, y); if (p.noLegs) f.p.each((X, Y) => (Y > ay ? 0 : undefined)); return f.done(0.82); };
+  const side = (p = {}) => { const f = new Fig(W, H, ax, ay), L = p.legs || STAND, y = p.y || 0; if (!p.noLegs) { leg(f, -20, L.hf[0], L.hf[1], 1); leg(f, 25, L.ff[0], L.ff[1], 1); } f.tube([[-34, -9 + y, 3], [-41, -6 + y + (p.tail || 0), 1.2]], SK, { lo: 1, hi: 4 }); if (!p.noHead) headS(f, 45 + (p.hx || 0), -19 + y + (p.hy || 0), p); if (!p.noLegs) { leg(f, -27, L.hn[0], L.hn[1], 0, 5.6); leg(f, 18, L.fn[0], L.fn[1], 0, 5.6); } over(f, S1, y); if (p.noLegs) f.p.each((X, Y) => (Y > f.ay ? 0 : undefined)); return f.done(0.82); };
   const front = (up) => (p = {}) => { const f = new Fig(W, H, ax, ay), L = p.legs || STAND, y = p.y || 0; for (const t of [-1, 1]) { const [d, li] = t < 0 ? (up ? L.hn : L.fn) : up ? L.hf : L.ff; leg(f, t * 20, 0, li + Math.max(0, Math.round(-d * 0.3)), 0, 5.8); } if (up) { f.tube([[0, -4 + y, 2.4], [(p.tail || 0), 1 + y, 1]], SK, { lo: 1, hi: 4 }); over(f, S2, y); const l = f.layer(); l.tube([[0, -8 + y, 2.6], [(p.tail || 0), -2 + y, 1.2]], SK, { lo: 1, hi: 5 }); f.put(l, 0.4); } else { over(f, S2, y); const hy = -10 + y + (p.fy || 0), h = f.layer(); h.tube([[0, hy - 5, 6], [0, hy, 6.4], [0, hy + 4, 4]], SK, { lo: 1, hi: 5 }); for (let x = -4; x <= 4; x++) h.on(x, hy + 4 - (Math.abs(x) > 2 ? 1 : 0), SK[0]); h.limb([[0, hy + 2], [0, hy + 4]], [2], P.undyed, 2); f.put(h, 0.6); for (const t of [-1, 1]) { f.on(t * 4, hy - 1, p.shut ? SK[1] : P.ink[0]); f.on(t * 3, hy - 1, p.shut ? SK[1] : P.gold2[4]); f.on(t * 4, hy - 2, SK[1]); f.on(t * 3, hy - 2, SK[1]); f.on(t * 5, hy - 2, SK[1]); f.on(t * 5, hy + 1, SK[1]); f.limb([[t * 2, hy + 7], [t * 2, hy + 9]], [1], P.moss, 3); } } return f.done(0.82); };
   const q = { side, down: front(0), up: front(1), W, H, ax, ay };
   return rec(q, { idle: views(q, [{}, { hy: 1 }, { hy: 1, tail: 1 }, { shut: 1 }], 1), walk: views(q, seq(4, (k) => ({ legs: GAIT.walk(k, 4, 3), y: k & 1 ? -1 : 0, hx: [0, 1, 2, 1][k], hy: k & 1, tail: k & 1 })), 2.5), graze: views(q, [{ hy: 12, hx: 2 }, { hy: 12, hx: 2, open: 1 }, { hy: 11, hx: 1 }, { hy: 12, hx: 2, open: 1 }], 1.5), hurt: views(q, [{ hx: -9, hy: 3, shut: 1 }], 3), sleep: strip(0.5, [side({ noLegs: 1, noHead: 1, y: 7 }), side({ noLegs: 1, noHead: 1, y: 7 })]), special: strip(1.5, [side({ noLegs: 1, noHead: 1, y: 7 }), side({ noLegs: 1, y: 7, hx: -6, hy: 4, shut: 1 }), side({ noLegs: 1, y: 6, hx: -2, hy: 3 }), side({ y: 2 }), side()]), attack: { ...views(q, [{ hx: -4, hy: 1 }, { hx: -6, hy: 1, open: 1 }, { hx: 5, hy: 2, open: 1, fy: 3 }, { hx: 2, hy: 1 }], 4), hit: 2 } });
@@ -978,3 +986,15 @@ export const CREATURES = {
   bigmoth: { n: 1, make: bigMoth },
   old_mossback: { n: 1, make: mossback },
 };
+
+// Trim to one shared box with a pixel to spare on each side, and move the anchor to match.
+function fit(c) {
+  const all = new Set(); for (const a of Object.values(c.anims)) for (const v of ['side', 'down', 'up']) for (const f of a[v] || []) all.add(f);
+  let x0 = c.ax, y0 = c.ay, x1 = c.ax, y1 = c.ay; // measured in the caller's box; frames carry SPARE extra
+  for (const f of all) { const b = f.bounds(); if (!b) continue; x0 = Math.min(x0, b.x - SPARE); y0 = Math.min(y0, b.y - SPARE); x1 = Math.max(x1, b.x + b.w - 1 - SPARE); y1 = Math.max(y1, b.y + b.h - 1 - SPARE); }
+  x0--; y0--; x1++; y1++;
+  const cut = new Map([...all].map((f) => [f, f.crop(x0 + SPARE, y0 + SPARE, x1 - x0 + 1, y1 - y0 + 1)]));
+  const anims = {}; for (const [n, a] of Object.entries(c.anims)) { anims[n] = { ...a }; for (const v of ['side', 'down', 'up']) if (a[v]) anims[n][v] = a[v].map((f) => cut.get(f)); }
+  return { ...c, anims, ax: c.ax - x0, ay: c.ay - y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+for (const e of Object.values(CREATURES)) { const paint = e.make; e.make = (v = 1) => fit(paint((((Math.floor(v) - 1) % e.n) + e.n) % e.n + 1)); }

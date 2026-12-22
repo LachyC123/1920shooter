@@ -27,7 +27,7 @@ const RIM = [5.29, 6.63, 8.08, 9.65, 11.33, 13.12, 15.0, 16.98, 19.04, 21.2, 23.
 // A handbell is tuned like a flute, not a church: its own note, and a twelfth above it.
 const HAND = [0.0, 1.35, 0.1, 0.04, 0.16, 0.05, 0.05, 0.42, 0.1];
 
-export const SIZES = { hand: 0, shop: 0.12, ship: 0.32, parish: 0.58, church: 0.62, abbey: 0.75, great: 0.88, low: 1 };
+export const SIZES = { hand: 0, shop: 0.12, ship: 0.32, parish: 0.62, church: 0.7, abbey: 0.8, great: 0.9, low: 1 };
 export function bellSize(size, note) {
   if (typeof size === 'string') return SIZES[size] ?? 0.6;
   if (typeof size === 'number' && size === size) return clamp(size, 0, 1);

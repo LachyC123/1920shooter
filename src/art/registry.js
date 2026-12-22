@@ -3,7 +3,7 @@ import { REGIONAL } from './regional.js';
 import { EXTRAS } from './extras.js';
 import { PROPS } from './props.js';
 import { FURNITURE } from './furniture.js';
-let LANDMARKS = {}; try { ({ LANDMARKS } = await import('./landmarks.js')); } catch { /* */ }
+import { LANDMARKS } from './landmarks.js';
 // One lookup for every painted thing in the world. Sprites are painted on first use and kept.
 export const ART = { ...EXTRAS, ...REGIONAL, ...FLORA, ...FURNITURE, ...PROPS, ...LANDMARKS };
 const cache = new Map();

@@ -20,9 +20,9 @@ const BEDS = [
 ];
 const B = Object.fromEntries(BEDS.map((b, i) => [b[0], i]));
 
-// Events: [kind, name, level, near px, far px, seconds to wait at least, rate per minute as a function of the scene]
-// perch = keeps its place and may be answered from further off.
-const s1 = (o, k) => o[k];
+// Events: [kind, name, level, near px, far px, least seconds between, perches (keeps its place, may be answered from
+// further off), rate per minute as a function of the scene]
+const s1 = (bySeason, season) => bySeason[season];
 const EVENTS = [
   ['fauna', 'blackbird', 1, 60, 260, 4, 1, (s) => s.green * (s.dawn * 9 + s.dusk * 6 + s.day * 0.7) * s1({ spring: 1, summer: 0.7, autumn: 0.04, winter: 0 }, s.season)],
   ['fauna', 'robin', 1, 50, 200, 4, 1, (s) => s.green * (s.dawn * 5 + s.dusk * 5 + s.day) * s1({ spring: 0.7, summer: 0.3, autumn: 1, winter: 0.7 }, s.season)],
@@ -57,7 +57,7 @@ const EVENTS = [
   ['fauna', 'axe', 0.6, 240, 380, 25, 1, (s) => (s.forest * 0.45 + s.village * 0.25) * s.work * (s.season === 'autumn' ? 1.6 : 0.8)],
   ['sfx', 'howl', 0.5, 500, 1300, 40, 1, (s) => (s.snow * 0.5 + s.forest * 0.2 + s.mountain * 0.3) * s.night * 0.6],
   ['fauna', 'drip', 1, 30, 200, 0.35, 0, (s) => s.cave * 13 + s.deep * 6 + s.cellar * 4 + s.crypt * 6 + s.nether * 1.4 + s.out * s.after * (s.tree * 22 + s.village * 9)],
-  ['fauna', 'rockfall', 0.7, 160, 380, 30, 0, (s) => s.cave * 0.4 + s.deep * 0.25 + s.mountain * 0.25],
+  ['fauna', 'rockfall', 0.7, 160, 380, 30, 0, (s) => s.cave * 0.3 + s.deep * 0.2 + s.mountain * 0.25],
   ['fauna', 'groan', 1, 0, 60, 90, 0, (s) => s.deep * 0.4 + s.cave * 0.04],
   ['fauna', 'oldwork', 0.7, 160, 340, 40, 1, (s) => s.deep * 0.4],
   ['fauna', 'ice', 0.8, 120, 380, 8, 0, (s) => s.snow * (0.5 + s.night * 0.7 + s.dawn)],
@@ -73,7 +73,7 @@ const WILD = new Set('blackbird robin wren greattit chiffchaff thrush woodpigeon
 
 // Things with an address. loop, level, audible range.
 const SOURCES = {
-  river: ['stream', 0.55, 260], waterfall: ['falls', 0.95, 420], fire: ['fire', 0.6, 220], forge: ['forge', 0.6, 260], wheel: ['wheel', 0.6, 280], sea: ['sea', 0.7, 420],
+  river: ['stream', 0.55, 260], waterfall: ['falls', 0.95, 420], fire: ['fire', 0.6, 220], forge: ['forge', 0.6, 260], wheel: ['wheel', 0.6, 280], sea: ['sea', 0.45, 420],
   crowd: ['murmur', 0.6, 260], bees: ['bees', 0.5, 150], windmill: ['windmill', 0.5, 280], machine: ['machine', 0.5, 280], drip: [null, 0, 240], fiddle: [null, 1, 340],
 };
 
@@ -81,7 +81,7 @@ export class Ambience {
   constructor(E) {
     this.E = E; this.t = 0; this.T = new Float32Array(BEDS.length); this.F = new Float32Array(BEDS.length);
     this.beds = BEDS.map((b) => ({ d: b, v: null, cur: 0, f: 0, idle: 0 }));
-    this.ev = EVENTS.map((d) => ({ d, next: 0, x: 0, y: 0, n: 0, x2: 0, y2: 0, wild: WILD.has(d[1]), lim: Math.max(6, d[7] ? 6 : 6) }));
+    this.ev = EVENTS.map((d) => ({ d, next: 0, x: 0, y: 0, n: 0, x2: 0, y2: 0, wild: WILD.has(d[1]) }));
     this.later = []; this.s = { season: 'spring', lake: 0 }; for (const p of PLACES) this.s[p] = 0;
     this.slots = Array.from({ length: 8 }, () => ({ kind: '', x: 0, y: 0, vol: 1, seen: 0, v: null, piece: null, out: null, pan: null, cur: 0, cp: 0, cl: 0, next: 0 }));
     this.stamp = 0; this.gust = 0.5; this.gv = 0; this.phase = E.rand() * 100;
@@ -92,9 +92,9 @@ export class Ambience {
     for (const p of PLACES) s[p] = 0; s[place] = 1;
     const a = place === 'interior' ? e.amb || '' : ''; s.amb = a;
     s.season = typeof e.season === 'number' ? ['spring', 'summer', 'autumn', 'winter'][e.season & 3] : e.season in { spring: 1, summer: 1, autumn: 1, winter: 1 } ? e.season : 'spring';
-    s.dawn = bump(h, 5.4, 1.25); s.dusk = bump(h, 19.8, 1.3); s.day = step(h, 7, 19, 1.5); s.night = 1 - step(h, 5.2, 20.6, 1.4); s.work = step(h, 8, 17.8, 0.6);
+    s.dawn = 1.5 * bump(h, 5.4, 1.25); s.dusk = bump(h, 19.8, 1.3); s.day = step(h, 7, 19, 1.5); s.night = 1 - step(h, 5.2, 20.6, 1.4); s.work = step(h, 8, 17.8, 0.6);
     s.wind = clamp(+e.wind || 0, 0, 1); s.tree = clamp(+e.tree || 0, 0, 1); s.people = clamp(+e.people || 0, 0, 1); s.danger = clamp(+e.danger || 0, 0, 1);
-    s.wet = clamp(+e.wetness || 0, 0, 1); s.rain = w === 'rain' ? 1 : w === 'storm' ? 1.5 : 0; s.storm = w === 'storm' ? 1 : 0; s.fog = w === 'fog' ? 1 : 0; s.bliz = w === 'blizzard' ? 1 : 0; s.sandy = w === 'sand' ? 1 : 0;
+    s.wet = clamp(+e.wetness || 0, 0, 1); s.rain = w === 'rain' ? 1 : w === 'storm' ? 1.5 : 0; s.storm = w === 'storm' ? 1 : 0; s.fog = w === 'fog' ? 1 : 0; s.falling = w === 'snow' ? 1 : 0; s.bliz = w === 'blizzard' ? 1 : 0; s.sandy = w === 'sand' ? 1 : 0;
     if (w === 'wind') s.wind = Math.max(s.wind, 0.6); if (s.storm) s.wind = Math.max(s.wind, 0.55); if (s.bliz || s.sandy) s.wind = Math.max(s.wind, 0.8);
     s.after = s.rain ? 0 : s.wet; s.out = UNDER[place] ? 0 : 1;
     s.cellar = a === 'cellar' ? 1 : 0; s.crypt = a === 'crypt' ? 1 : 0; s.church = a === 'church' || a === 'crypt' ? 1 : 0; s.ship = a === 'ship' ? 1 : 0; s.mill = a === 'mill' ? 1 : 0;
@@ -107,24 +107,24 @@ export class Ambience {
     const T = this.T, F = this.F, o = s.out, inn = s.interior, L = this.lull; T.fill(0); for (let i = 0; i < BEDS.length; i++) F[i] = BEDS[i][3];
     const hollow = s.cellar || s.crypt ? 0.25 : 1, open = s.meadow * 0.5 + s.village * 0.28 + s.city * 0.25 + s.forest * 0.3 + s.coast * 0.7 + s.wetland * 0.4 + s.mountain + s.desert * 0.6 + s.snow * 0.8 + s.jungle * 0.12 + s.ash * 0.7;
     // Wind is weather plus exposure, and it breathes.
-    const blow = (0.12 + s.wind * 1.05) * (0.35 + 0.65 * open) * g * (s.fog ? 0.5 : 1);
-    T[B.wind] = o * blow * 0.62 + inn * hollow * (0.02 + s.wind * 0.16 * g) + s.cave * 0.05 * g; F[B.wind] = o ? 200 + 900 * s.wind * g + 200 * open : inn ? 190 : 150;
+    const blow = (0.12 + s.wind * 1.05) * (0.35 + 0.65 * open) * g * (s.fog ? 0.8 : 1);
+    T[B.wind] = o * blow * 0.5 + inn * hollow * (0.03 + s.wind * 0.16 * g) + s.cave * 0.05 * g; F[B.wind] = o ? 200 + 900 * s.wind * g + 200 * open : inn ? 190 : 150;
     T[B.whistle] = (o * open * Math.max(0, s.wind - 0.25) * 0.75 + inn * hollow * Math.max(0, s.wind - 0.45) * 0.16) * g * g; F[B.whistle] = 430 + 420 * g + 200 * s.wind;
     const leaf = s.season === 'winter' ? 0.2 : s.season === 'autumn' ? 1.15 : 1;
-    T[B.leaves] = o * leaf * (s.tree * (0.05 + 0.75 * s.wind * g) + s.jungle * 0.05 + s.meadow * s.wind * 0.12 * g); F[B.leaves] = 3800 + 5200 * s.wind * g;
+    T[B.leaves] = o * leaf * (s.tree * (0.018 + 0.8 * Math.pow(s.wind, 1.4) * g) + s.jungle * 0.05 + s.meadow * s.wind * 0.12 * g); F[B.leaves] = 3800 + 5200 * s.wind * g;
     T[B.rain] = o * s.rain * (s.snow ? 0.1 : 0.42) * (0.85 + 0.15 * g); F[B.rain] = 9500 - 4500 * s.tree;
-    T[B.roof] = inn * s.rain * 0.5 * (s.cellar || s.crypt ? 0.12 : s.ship ? 0.9 : 1); F[B.roof] = s.church ? 1300 : 2400;
-    T[B.sea] = s.coast * (0.4 + 0.45 * s.wind) + s.ship * 0.26; F[B.sea] = s.ship ? 520 : 5200;
+    T[B.roof] = inn * s.rain * 0.3 * (s.cellar || s.crypt ? 0.12 : s.ship ? 0.9 : 1); F[B.roof] = s.church ? 1300 : 2400;
+    T[B.sea] = s.coast * (0.3 + 0.32 * s.wind) + s.ship * 0.26; F[B.sea] = s.ship ? 520 : 5200;
     const dry = 1 - Math.min(1, s.rain) * 0.9;
     T[B.crickets] = o * (s.night + s.dusk * 0.6) * s.warm * dry * (1 - 0.85 * s.danger) * (s.meadow + (s.forest + s.village) * 0.45 + s.wetland * 0.6 + s.desert * 0.5 + s.jungle * 0.8 + s.coast * 0.2) * (0.35 + 0.65 * L) * 0.42;
     T[B.cicadas] = dry * (s.jungle * (0.2 + 0.3 * s.day) + (s.desert * 0.12 + s.meadow * (s.season === 'summer' ? 0.1 : 0)) * s.day) * (0.4 + 0.6 * L);
-    const talk = s.people * (s.village * 0.22 + s.city * 0.42 + s.nether * 0.26 + inn * (s.church ? 0.05 : 0.4)); T[B.murmur] = talk * (o ? Math.max(0.12, s.work * 0.9 + s.dusk * 0.6) : 1); F[B.murmur] = s.church ? 650 : inn ? 1900 : 1400;
-    T[B.rumble] = s.cave * 0.32 + s.deep * 0.75 + s.nether * 0.16 + s.ash * 0.45 + (s.cellar + s.crypt) * 0.14 + s.mill * 0.4;
+    const talk = s.people * (s.village * 0.22 + s.city * 0.42 + s.nether * 0.26 + inn * (s.church ? 0.06 : 0.26)); T[B.murmur] = talk * (o ? Math.max(0.12, s.work * 0.9 + s.dusk * 0.6) : 1); F[B.murmur] = s.church ? 650 : inn ? 1900 : 1400;
+    T[B.rumble] = s.cave * 0.17 + s.deep * 0.34 + s.nether * 0.09 + s.ash * 0.2 + (s.cellar + s.crypt) * 0.09 + s.mill * 0.2;
     T[B.howl] = o * s.bliz * (0.35 + 0.9 * g) * 1.6 + o * s.snow * s.wind * 0.3 * g; F[B.howl] = 300 + 380 * g;
     T[B.sand] = o * (s.sandy * 0.7 + s.bliz * 0.28) * (0.5 + 0.7 * g); F[B.sand] = 1900 + 900 * g;
-    const a = s.amb; T[B.hearth] = a === 'hearth' || a === 'tavern' || a === 'inn' || a === 'kitchen' || a === 'home' || a === 'house' ? 0.42 : a === 'cellar' || a === 'crypt' || a === 'church' || a === 'mill' || a === 'ship' || a === 'smithy' || a === 'forge' ? 0 : inn * 0.1;
-    T[B.clock] = a === 'clock' || a === 'post' || a === 'office' || a === 'library' || a === 'museum' || a === 'manor' || a === 'study' ? 1 : 0;
-    T[B.wheel] = s.mill * 0.55; T[B.forge] = a === 'smithy' || a === 'forge' ? 0.6 : 0;
+    const a = s.amb; T[B.hearth] = a === 'hearth' || a === 'tavern' || a === 'inn' || a === 'kitchen' || a === 'home' || a === 'house' ? 0.26 : a === 'cellar' || a === 'crypt' || a === 'church' || a === 'mill' || a === 'ship' || a === 'smithy' || a === 'forge' ? 0 : inn * 0.1;
+    T[B.clock] = a === 'clock' || a === 'post' || a === 'office' || a === 'library' || a === 'museum' || a === 'manor' || a === 'study' ? 0.3 : 0;
+    T[B.wheel] = s.mill * 0.3; T[B.forge] = a === 'smithy' || a === 'forge' ? 0.36 : 0;
     T[B.bees] = 0;
   }
   tick(dt, e) {
@@ -138,6 +138,7 @@ export class Ambience {
     for (let i = 0; i < this.beds.length; i++) this.bed(this.beds[i], this.T[i], this.F[i], now, dt);
     this.events(s, now, dt, r); this.places(e.sources, now, dt, s, r);
   }
+  rest(dt) { const n = this.E.now; for (let i = 0; i < this.beds.length; i++) this.bed(this.beds[i], 0, 0, n, dt); this.places(null, n, dt, this.s, this.E.rand); this.later.length = 0; }
   bed(b, target, f, now, dt) {
     const E = this.E;
     if (target < 0.004) { if (b.v) { if (b.cur) { b.cur = 0; b.v.g.gain.setTargetAtTime(0, now, 0.45); } if ((b.idle += dt) > 2.6) { E.release(b.v, 0.1); b.v = null; } } return; }
@@ -152,10 +153,10 @@ export class Ambience {
     if (Math.abs(f - b.f) > b.f * 0.04) { b.v.filter.frequency.setTargetAtTime(f, now, 0.45); b.f = f; }
   }
   events(s, now, dt, r) {
-    const E = this.E, alive = this.lull * (1 - 0.92 * s.danger) * (s.fog ? 0.35 : 1) * (s.rain ? 0.28 / s.rain : 1) * (s.bliz || s.sandy ? 0 : 1);
+    const E = this.E, alive = this.lull * (1 - 0.92 * s.danger) * (s.fog || s.falling ? 0.35 : 1) * (s.rain ? 0.28 / s.rain : 1) * (s.bliz || s.sandy ? 0 : 1);
     for (let i = 0; i < this.ev.length; i++) {
       const q = this.ev[i], d = q.d; if (now < q.next) continue;
-      const rate = d[7](s) * (q.wild ? alive * 1.3 : 1); if (rate <= 0 || r() > (rate * dt) / 60) continue;
+      const rate = d[7](s) * (q.wild ? alive * 1.8 : 1); if (rate <= 0 || r() > (rate * dt) / 60) continue;
       if (q.n <= 0 || Math.hypot(q.x - E.lx, q.y - E.ly) > d[4] * 1.3) { this.perch(q, d); q.n = 3 + Math.floor(r() * 6); } else if (!d[6]) this.perch(q, d);
       q.n--; q.next = now + d[5] * (0.7 + r() * 0.8);
       this.say(q, q.x, q.y, 1);
@@ -164,7 +165,7 @@ export class Ambience {
     for (let i = this.later.length - 1; i >= 0; i--) if (now >= this.later[i].t) { const q = this.later[i].q; this.later.splice(i, 1); if (s.out && alive > 0.05) this.say(q, q.x2, q.y2, 0.5); }
   }
   perch(q, d) { const E = this.E, r = E.rand, a = r() * 6.283, l = lerp(d[3], d[4], Math.sqrt(r())), b = a + 1.6 + r() * 3; q.x = E.lx + Math.cos(a) * l; q.y = E.ly + Math.sin(a) * l * 0.7; q.x2 = E.lx + Math.cos(b) * d[4]; q.y2 = E.ly + Math.sin(b) * d[4] * 0.7; }
-  say(q, x, y, v) { const d = q.d; this.E.shot(d[0], d[1], { x, y, vol: d[2] * v * (0.75 + this.E.rand() * 0.4) * 1.35, range: d[4] * 1.9, cat: 'amb', bus: 'amb', prio: q.wild ? 1 : 2, lp: v < 1 ? 3200 : 0, send: this.s.cave || this.s.deep ? 1.4 : 0.9, wander: d[4] > 340 ? 0.35 : 0 }); }
+  say(q, x, y, v) { const d = q.d; this.E.shot(d[0], d[1], { x, y, vol: d[2] * v * (0.75 + this.E.rand() * 0.4) * (q.wild ? 2.9 : 1.5), range: d[4] * 1.9, cat: 'amb', bus: 'amb', prio: q.wild ? 1 : 2, lp: v < 1 ? 3200 : 0, send: this.s.cave || this.s.deep ? 1.4 : 0.9, wander: d[4] > 340 ? 0.35 : 0 }); }
 
   // Positioned sources: matched by kind and rough position, so the caller may hand over fresh objects every frame.
   places(list, now, dt, s, r) {
@@ -179,7 +180,7 @@ export class Ambience {
     for (let k = 0; k < this.slots.length; k++) {
       const c = this.slots[k]; if (!c.kind) continue; const D = SOURCES[c.kind];
       let twins = 0; for (let j = 0; j < this.slots.length; j++) if (this.slots[j].kind === c.kind && this.slots[j].seen === st) twins++;
-      const inEar = c.seen === st && E.hear(c.x, c.y, D[2]), h = E.h, g = inEar ? h.gain * c.vol * D[1] / Math.sqrt(Math.max(1, twins)) : 0;
+      const inEar = c.seen === st && !(c.kind === 'fiddle' && E.band) && E.hear(c.x, c.y, D[2]), pan = inEar ? E.h.pan : 0, lp = inEar ? E.h.lp : 8000, g = inEar ? E.h.gain * c.vol * D[1] / Math.sqrt(Math.max(1, twins)) : 0;
       if (c.kind === 'drip') { if (!inEar) c.kind = ''; else if (now > c.next) { c.next = now + 0.6 + r() * r() * 5; E.shot('fauna', 'drip', { x: c.x, y: c.y, vol: c.vol * 1.1, cat: 'amb', bus: 'amb', send: 1.4 }); } continue; }
       if (c.kind === 'forge' && inEar && s.work > 0.5 && s.out && now > c.next) { c.next = now + 0.5 + (r() < 0.12 ? 5 + r() * 9 : r() * 0.06); E.shot('sfx', 'anvil', { x: c.x, y: c.y, vol: 0.32 * c.vol, cat: 'amb', bus: 'amb' }); }
       if (!c.v && !c.piece) {
@@ -189,12 +190,12 @@ export class Ambience {
           c.piece = new Piece(E, 'tavern', c.out, { solo: true, hall: 0, vol: 1.1 }); c.cp = 9; c.cl = 0;
         } else {
           const buf = E.bank.get('loop', D[0]); if (!buf) continue;
-          c.v = E.play(buf, { cat: 'loop', prio: 1, loop: true, gain: 0, lp: h.lp, pan: h.pan || 0.001, send: 0.35, sendTo: E.send.amb, rate: 0.95 + r() * 0.1, offset: r() * buf.duration, out: E.bus.amb }); if (!c.v) { c.kind = ''; continue; } c.cp = h.pan; c.cl = h.lp;
+          c.v = E.play(buf, { cat: 'loop', prio: 1, loop: true, gain: 0, lp: Math.min(lp, 13900), pan: pan || 0.001, send: 0.35, sendTo: E.send.amb, rate: 0.95 + r() * 0.1, offset: r() * buf.duration, out: E.bus.amb }); if (!c.v) { c.kind = ''; continue; } c.cp = pan; c.cl = lp;
         }
       }
       const gp = c.piece ? c.out.gain : c.v.g.gain, pp = c.piece ? c.pan.pan : c.v.panner.pan, fp = c.piece ? c.lp.frequency : c.v.filter?.frequency;
       if (Math.abs(g - c.cur) > 0.02 * (c.cur + 0.02) || (!g && c.cur)) { gp.setTargetAtTime(g, now, 0.12); c.cur = g; c.gone = now; }
-      if (g) { if (Math.abs(h.pan - c.cp) > 0.02) { pp.setTargetAtTime(h.pan, now, 0.12); c.cp = h.pan; } if (fp && Math.abs(h.lp - c.cl) > c.cl * 0.05) { fp.setTargetAtTime(h.lp, now, 0.12); c.cl = h.lp; } }
+      if (g) { if (Math.abs(pan - c.cp) > 0.02) { pp.setTargetAtTime(pan, now, 0.12); c.cp = pan; } if (fp && Math.abs(lp - c.cl) > c.cl * 0.05) { fp.setTargetAtTime(lp, now, 0.12); c.cl = lp; } }
       if (c.piece) { c.piece.tick(now); if (c.piece.done && g) { if (!c.next || now > c.next) { if (c.again) { c.piece = new Piece(E, 'tavern', c.out, { solo: true, hall: 0, vol: 1.1 }); c.again = false; } else { c.again = true; c.next = now + 3 + r() * 6; } } } }
       if (!g && now - c.gone > 0.9) this.drop(c);
     }

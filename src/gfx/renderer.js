@@ -37,6 +37,7 @@ export class Renderer {
     this.stats = { sprites: 0, lights: 0 };
     // packer
     this.pages = Array.from({ length: this.layers }, () => ({ shelves: [], y: 0, cpu: null })); this.staticLayers = 0; this.dyn = null;
+    this.dynFirst = 3; this.dyn = 3; this.gen = new Uint32Array(this.layers).fill(1); // pages 0-2: catalogue art, painted on first use; 3-6: a ring for buildings and people
     this.resize();
   }
   nearest(t) { const gl = this.gl; for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(t, p, gl.NEAREST); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(t, p, gl.CLAMP_TO_EDGE); }
@@ -66,26 +67,17 @@ export class Renderer {
     if (!best) { if (p.y + h > PAGE) { for (const s of p.shelves) if (s.h >= h && s.x + w <= PAGE && (!best || s.h < best.h)) best = s; if (!best) return null; } else { best = { x: 0, y: p.y, h }; p.y += h; p.shelves.push(best); } }
     const r = { x: best.x, y: best.y }; best.x += w; return r;
   }
-  // Pack a sprite record ({px, ax, ay, ...}) into the static atlas during boot. Returns a light draw handle.
+  upload(px, b, l, a) { const gl = this.gl, o = new Uint32Array(b.w * b.h); for (let y = 0; y < b.h; y++) o.set(px.d.subarray((b.y + y) * px.w + b.x, (b.y + y) * px.w + b.x + b.w), y * b.w); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlasTex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, a.x, a.y, l, b.w, b.h, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(o.buffer)); }
+  // Permanent sprites. Falls back to the ring if the catalogue pages ever fill up.
   pack(px, ax, ay) {
-    const b = px.bounds() || { x: 0, y: 0, w: 1, h: 1 }; let l = this.staticLayers, a = null;
-    while (l < this.layers && !(a = this.alloc(l, b.w + 1, b.h + 1))) l++;
-    if (!a) throw new Error('sprite atlas is full'); this.staticLayers = l;
-    const pg = this.pages[l]; pg.cpu ||= new Uint32Array(PAGE * PAGE); for (let y = 0; y < b.h; y++) pg.cpu.set(px.d.subarray((b.y + y) * px.w + b.x, (b.y + y) * px.w + b.x + b.w), (a.y + y) * PAGE + a.x); pg.dirty = true;
-    return { l, u: a.x, v: a.y, w: b.w, h: b.h, ox: b.x - ax, oy: b.y - ay };
+    const b = px.bounds() || { x: 0, y: 0, w: 1, h: 1 }; let l = this.staticLayers, a = null; while (l < this.dynFirst && !(a = this.alloc(l, b.w + 1, b.h + 1))) l++; if (!a) return { ...this.packDyn(px, ax, ay) }; this.staticLayers = l; this.upload(px, b, l, a); return { l, u: a.x, v: a.y, w: b.w, h: b.h, ox: b.x - ax, oy: b.y - ay };
   }
-  flushStatic() {
-    const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlasTex);
-    this.pages.forEach((p, l) => { if (p.cpu && p.dirty) { gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, l, PAGE, PAGE, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(p.cpu.buffer)); p.dirty = false; } });
-  }
-  sealStatic() { this.flushStatic(); this.pages.forEach((p) => (p.cpu = null)); this.dynFirst = this.staticLayers + 1; if (this.dynFirst > this.layers - 2) this.dynFirst = this.layers - 2; this.dyn = this.dynFirst; this.gen = new Uint32Array(this.layers).fill(1); }
   // Dynamic sprites (buildings, people) live in a ring of pages. When a page is reused its generation changes
   // and owners must call packDyn again; `alive(h)` tells them.
   packDyn(px, ax, ay) {
     const b = px.bounds() || { x: 0, y: 0, w: 1, h: 1 }; let a = this.alloc(this.dyn, b.w + 1, b.h + 1);
     if (!a) { this.dyn = this.dyn + 1 >= this.layers ? this.dynFirst : this.dyn + 1; this.pages[this.dyn] = { shelves: [], y: 0 }; this.gen[this.dyn]++; a = this.alloc(this.dyn, b.w + 1, b.h + 1); }
-    const gl = this.gl, o = new Uint32Array(b.w * b.h); for (let y = 0; y < b.h; y++) o.set(px.d.subarray((b.y + y) * px.w + b.x, (b.y + y) * px.w + b.x + b.w), y * b.w);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlasTex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, a.x, a.y, this.dyn, b.w, b.h, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(o.buffer));
+    this.upload(px, b, this.dyn, a);
     return { l: this.dyn, u: a.x, v: a.y, w: b.w, h: b.h, ox: b.x - ax, oy: b.y - ay, gen: this.gen[this.dyn] };
   }
   alive(h) { return h && (h.gen === undefined || this.gen[h.l] === h.gen); }
