@@ -10,7 +10,8 @@ import { houseSpec } from './styles.js';
 // passages (every chamber always connects north or west), which guarantees that everything connects to everything,
 // plus extra loops. Depth sets the character: 1 cellars and caves, 2 the drowned streets of the Wick and the
 // Carillon, 3 the Low Dark, with its fungal country and its sea.
-const conn = (gen, z, x, y) => { const h = hash2f(x, y, gen.seed + 1100 + z); return { w: h < 0.5 || hash2f(x, y, gen.seed + 1110 + z) < 0.34, n: h >= 0.5 || hash2f(x, y, gen.seed + 1120 + z) < 0.3 }; };
+// Authored ground is solid to it: a chamber that would have leaned on Amberlow leans the other way instead.
+const conn = (gen, z, x, y) => { const h = hash2f(x, y, gen.seed + 1100 + z), A = gen.amber[z] && gen.amber[z].solid, xw = A && gen.inAmber(x - 1, y), xn = A && gen.inAmber(x, y - 1); return { w: !xw && (h < 0.5 || xn || hash2f(x, y, gen.seed + 1110 + z) < 0.34), n: !xn && (h >= 0.5 || xw || hash2f(x, y, gen.seed + 1120 + z) < 0.3) }; };
 export const THEMES = {
   1: [['cave', 5], ['wet', 2], ['ore', 2.4], ['crystal', 1], ['roots', 1.6], ['crypt', 1.2], ['nest', 1]],
   2: [['street', 4], ['ruin', 2], ['cave', 1.4], ['carillon', 1.8], ['crypt', 1.2], ['wet', 1.2], ['mine', 1.6]],

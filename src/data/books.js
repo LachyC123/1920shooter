@@ -350,6 +350,11 @@ export const NOTICES = [
 // Milestones, fingerposts and shop fronts. The first dozen ids are the ones Amberlow uses.
 export const SIGNS = {
   low_sign: ["UP: Tuesday.\nDOWN: ask."],
+  under_post_1: "DEAD LETTER OFFICE. Under Post, 1st Stage of Eleven. Carriers will please wipe their feet BEFORE leaving, as the next stage has just been swept.",
+  under_post_2: "2nd STAGE. No toll is payable here. In another hand: they've asked. In the first hand: they can ask.",
+  under_post_3: "3rd STAGE. Here ends AMBERLOW. Mind your head beyond this point. It is somebody's floor.",
+  second_swallow: "RIVER GOES IN AGAIN. I am beginning to take this personally. E.W.",
+  the_queue: "THE KING'S OFFICE OF COMPLAINTS. Back in five minutes. The FIVE has been gone over, faithfully, in fresh paint, every year.",
   much_tolling_green: "MUCH TOLLING. Church, Mill, Inn, Post. Beneath in small letters: and Below.",
   much_tolling_west: "HUSHWOOD, 2 m. Beneath, nailed on later: Go home by dusk. Beneath that, nailed on later still: Please.",
   bridge_stone: "THIS BRIDGE was built on top of the last one, by the grandsons of the men who built that, on top of theirs.",
