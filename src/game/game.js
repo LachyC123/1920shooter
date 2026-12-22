@@ -12,6 +12,7 @@ import { Doors } from './doors.js';
 import { Story } from './story.js';
 import { Fishing } from './fish.js';
 import { Gear } from './gear.js';
+import { host } from '../engine/host.js';
 import { Debug } from './debug.js';
 import { check } from './cond.js';
 import { resetSheets, CREATURE_DATA } from './actor.js';
@@ -46,7 +47,7 @@ export class Game {
   // ---- starting and stopping
   async boot(note = () => {}) {
     this.resize(); addEventListener('resize', () => this.resize()); addEventListener('visibilitychange', () => { if (document.hidden) { this.audio.suspend(); if (this.mode === 'play') this.save(); } else this.audio.resume(); }); addEventListener('pagehide', () => { if (this.mode === 'play') this.save(); }); this.applySettings();
-    await new Promise((r) => setTimeout(r, 30)); this.make(newState(this.o.seed || 1920)); this.panX = (OX + 150) * 16; this.panY = (OY + 200) * 16; this.mode = this.o.auto ? 'boot' : 'title'; this.last = performance.now(); requestAnimationFrame((t) => this.frame(t)); if (this.o.auto) { this.begin(this.o.auto.state || null, this.o.auto.slot ?? 0); return; } this.title();
+    await new Promise((r) => setTimeout(r, 30)); this.make(newState(this.o.seed || 1920)); this.panX = (OX + 150) * 16; this.panY = (OY + 200) * 16; this.mode = this.o.auto ? 'boot' : 'title'; this.last = performance.now(); requestAnimationFrame((t) => this.frame(t)); if (this.o.auto) { this.begin(this.o.auto.state || null, this.o.auto.slot ?? 0); return; } this.title(); this.keepsakes();
   }
   make(s) { // build everything that belongs to one save
     const old = this.world; this.s = s; const keep = old && old.seed === s.seed; if (!keep) { if (old) for (const w of old.workers) w.terminate(); this.world = new this.o.World(this.R, s.seed, season(s), this.o.workers === false ? null : this.o.worker || (() => new Worker(new URL('../engine/worker.js', import.meta.url), { type: 'module' }))); } const W = this.world; W.room = null; W.gone = s.obj; W.now = () => this.s.t; W.season = season(s); W.gen.season = W.season; if (keep) { for (const w of W.workers) w.postMessage({ t: 'season', season: W.season }); W.handles.clear(); W.stale = true; } W.onChunk = (c) => this.admit(c); W.onDrop = (c) => this.beasts.release(c); W.setLayer(s.p.z);
@@ -61,6 +62,7 @@ export class Game {
     this.make(s); this.mode = 'play'; if (fresh) { for (const [id, n] of [['walking_stick', 1], ['tin_lantern', 1], ['bread', 2], ['post_horn', 1], ['carrier_satchel', 1], ['carrier_boots', 1], ['carrier_cap', 1], ['carrier_coat', 1], ['map_amberlow', 1], ['flint_and_steel', 1]]) give(s, id, n); const e = s.p.equip; e.hand = 'walking_stick'; e.head = 'carrier_cap'; e.body = 'carrier_coat'; e.feet = 'carrier_boots'; e.back = 'carrier_satchel'; s.p.hot = ['bread', 'tin_lantern', 'walking_stick', null]; for (const r of RECIPES) if (r.known) s.recipes[r.id] = 1; }
     this.player.relook(); this.look = this.player.look || LOOKS.player; const rm = s.p.room; if (rm && rm.id && this.people.building(rm.id)) { const b = this.people.building(rm.id); this.doors.show(rm.kind, { ...b, kind: rm.kind, title: undefined }, 'none'); this.player.x = s.p.x; this.player.y = s.p.y; if (!this.world.free(s.p.x, s.p.y)) { const q = this.world.room.spots.enter; this.player.x = q[0]; this.player.y = q[1]; } } else { s.p.room = null; this.unstick = true; } this.player.dir = s.p.dir || 0; this.audio.music(null); this.story.quests(true); this.envSnap = this.camSnap = true;
   }
+  async keepsakes() { host.busy = (i) => this.mode === 'play' && i === this.slot; addEventListener('visibilitychange', () => { if (document.hidden) host.flush(true); }); self.claude?.hot?.snapshot?.(() => { if (this.mode === 'play') this.save(); return {}; }); if (await store.connect((i) => { const t = this.ui.top; if (t && t.kind === 'title') t.info = [0, 1, 2].map((k) => store.info(k)); })) this.kept = true; }
   save(slot = this.slot) { if (this.mode !== 'play' || this.player.dead) return false; const s = this.s, p = this.player; s.p.x = Math.round(p.sit && p.back ? p.back[0] : p.x); s.p.y = Math.round(p.sit && p.back ? p.back[1] : p.y); s.p.dir = p.dir; if (p.boat && p.dry) { [s.p.x, s.p.y] = p.dry; } this.tidy(); return store.save(slot, s); }
   tidy() { const s = this.s; for (const k in s.obj) { const v = s.obj[k]; if (v && v.back && v.back < s.t && !this.world.chunkAt(this.player.x, this.player.y)?.room) delete s.obj[k]; } }
   sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }

@@ -1,5 +1,6 @@
 import { GEN_VERSION } from '../world/chunkgen.js';
 import { ITEMS } from '../data/items.js';
+import { host } from '../engine/host.js';
 // Everything that is remembered lives in one plain object, so it can be saved, migrated and inspected.
 export const SAVE_V = 1;
 export const SKILLS = { // progress comes only from doing the thing
@@ -37,8 +38,11 @@ const unpackFog = (f) => Object.fromEntries(Object.entries(f).map(([z, t]) => [z
 export function serialise(s) { return JSON.stringify({ ...s, fog: packFog(s.fog) }); }
 export function deserialise(txt) { const o = JSON.parse(txt); if (!o || !o.v) throw new Error('not a LOWBELL save'); const base = newState(o.seed), s = { ...base, ...o, p: { ...base.p, ...o.p, equip: { ...base.p.equip, ...o.p.equip }, skills: { ...base.p.skills, ...o.p.skills } }, stats: { ...base.stats, ...o.stats }, fog: { ...base.fog, ...unpackFog(o.fog || {}) } }; return migrate(s); }
 function migrate(s) { if (s.gen !== GEN_VERSION) { s.obj = Object.fromEntries(Object.entries(s.obj).filter(([k]) => !/^\d:/.test(k))); s.p.unstick = true; s.gen = GEN_VERSION; } /* object positions move when generation changes: keep story, inventory and maps, forget only positional debris */ s.p.inv = s.p.inv.filter((e) => ITEMS[e.id]); s.v = SAVE_V; return s; }
+const mem = {}, get = (k) => { try { return localStorage.getItem(k) ?? mem[k] ?? null; } catch { return mem[k] ?? null; } }, set = (k, v) => { mem[k] = v; try { localStorage.setItem(k, v); return true; } catch { return !!host.db; } }; // with nowhere to write, it is at least kept until the page shuts
+const put = (slot, txt, at) => { set('lowbell.at.' + slot, String(at)); return set(KEY + slot, txt); };
 export const store = {
-  save(slot, s) { try { localStorage.setItem(KEY + slot, serialise(s)); return true; } catch { return false; } }, load(slot) { try { const t = localStorage.getItem(KEY + slot); return t ? deserialise(t) : null; } catch { return null; } },
-  info(slot) { try { const t = localStorage.getItem(KEY + slot); if (!t) return null; const o = JSON.parse(t); return { day: Math.floor(o.t / 1440) + 1, played: o.played, letters: Object.values(o.letters).filter((v) => v === 'done').length, found: Object.keys(o.found).length, coins: o.p.coins }; } catch { return null; } }, drop(slot) { try { localStorage.removeItem(KEY + slot); } catch { /* storage may be blocked */ } },
+  connect(pulled) { return host.connect({ read: (i) => get(KEY + i), write: put, at: (i) => +get('lowbell.at.' + i) || 0, pulled }); },
+  save(slot, s) { const t = serialise(s), at = Date.now(), ok = put(slot, t, at); host.put(slot, t, at); return ok; }, load(slot) { try { const t = get(KEY + slot); return t ? deserialise(t) : null; } catch { return null; } },
+  info(slot) { try { const t = get(KEY + slot); if (!t) return null; const o = JSON.parse(t); return { day: Math.floor(o.t / 1440) + 1, played: o.played, letters: Object.values(o.letters).filter((v) => v === 'done').length, found: Object.keys(o.found).length, coins: o.p.coins }; } catch { return null; } }, drop(slot) { delete mem[KEY + slot]; delete mem['lowbell.at.' + slot]; try { localStorage.removeItem(KEY + slot); localStorage.removeItem('lowbell.at.' + slot); } catch { /* storage may be blocked */ } host.drop(slot); },
   settings() { try { return JSON.parse(localStorage.getItem('lowbell.settings')) || {}; } catch { return {}; } }, saveSettings(o) { try { localStorage.setItem('lowbell.settings', JSON.stringify(o)); } catch { /* */ } },
 };

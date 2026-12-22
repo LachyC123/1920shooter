@@ -9,6 +9,6 @@
     "validate": "node tools/validate.mjs",
     "sheets": "node tools/sheets.mjs",
     "playtest": "node tools/playtest.mjs",
-    "build": "node tools/build.mjs"
+    "windows": "node tools/windows.mjs"
   }
 }

@@ -3,6 +3,7 @@ import { Win, text, measure, wrap, fit, S, K, P } from './core.js';
 import { clock, safe } from './hud.js';
 import { logo, drawLogo } from './logo.js';
 import { store, serialise, deserialise } from '../game/state.js';
+import { host } from '../engine/host.js';
 const { Px, INK, mix } = S;
 const LAST = 'lowbell.last';
 const lastSlot = () => { try { const v = localStorage.getItem(LAST); return v === null ? null : +v; } catch { return null; } }, keep = (i) => { try { localStorage.setItem(LAST, i); } catch { /* private window */ } };
@@ -29,7 +30,7 @@ export class Pause extends Win {
     const L = [['Letters', `${done} of 7`], ['Places', Object.keys(s.found || {}).length], ['Lands', Object.keys(s.regions || {}).length], ['Pennies', s.p.coins], ['On the road', hrs(s.played)]]; L.slice(0, Math.floor((ph - 32) / 12)).forEach(([a, b], i) => { text(ctx, a, tx, py + 33 + i * 12, K.soft); text(ctx, String(b), px + pw - 12, py + 33 + i * 12, K.ink, { align: 'right' }); });
     if (!slim && ph > 118) { const where = safe(() => this.g.regionName(), ''); if (where) { ctx.globalAlpha = 0.7; S.img(ctx, S.PMARK(P.madder[3], { r: 10, bars: 16, seed: 4 }), px + pw - 52, py + ph - 27); ctx.globalAlpha = 1; text(ctx, fit(where, pw - 60), tx, py + ph - 17, K.red); } }
   }
-  out() { try { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([this.text()], { type: 'application/json' })); a.href = u; a.download = `lowbell-day-${Math.floor(this.s.t / 1440) + 1}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); this.ui.toast('A copy of everything, folded small. It is in your downloads.', { kind: 'note' }); } catch { this.ui.toast('The copy would not come out.', { kind: 'bad' }); } }
+  async out() { try { if (await host.file(`lowbell-day-${Math.floor(this.s.t / 1440) + 1}.json`, this.text())) this.ui.toast('A copy of everything, folded small. It is in your downloads.', { kind: 'note' }); else this.ui.toast('This page has nowhere to put a file down. The pigeonholes still work.', { kind: 'note' }); } catch { this.ui.toast('The copy would not come out.', { kind: 'bad' }); } }
   text() { const t = safe(() => this.g.act('export'), null); return typeof t === 'string' ? t : serialise(this.s); }
   in() {
     const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json'; f.onchange = async () => { const file = f.files && f.files[0]; if (!file) return; let s; try { s = deserialise(await file.text()); } catch { this.ui.toast('That is not a satchel. It may once have been.', { kind: 'bad' }); return; } const i = await this.ui.open('slots', { mode: 'into', title: 'Keep it where?' }); if (i === undefined || i === null || i.slot === undefined) return; if (!store.save(i.slot, s)) { this.ui.toast('The browser will not hold on to it.', { kind: 'bad' }); return; } keep(i.slot); this.ui.closeAll(); this.g.act('load', { slot: i.slot }); }; f.click();
