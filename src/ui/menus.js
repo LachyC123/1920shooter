@@ -29,7 +29,8 @@ export class Pause extends Win {
     const L = [['Letters', `${done} of 7`], ['Places', Object.keys(s.found || {}).length], ['Lands', Object.keys(s.regions || {}).length], ['Pennies', s.p.coins], ['On the road', hrs(s.played)]]; L.slice(0, Math.floor((ph - 32) / 12)).forEach(([a, b], i) => { text(ctx, a, tx, py + 33 + i * 12, K.soft); text(ctx, String(b), px + pw - 12, py + 33 + i * 12, K.ink, { align: 'right' }); });
     if (!slim && ph > 118) { const where = safe(() => this.g.regionName(), ''); if (where) { ctx.globalAlpha = 0.7; S.img(ctx, S.PMARK(P.madder[3], { r: 10, bars: 16, seed: 4 }), px + pw - 52, py + ph - 27); ctx.globalAlpha = 1; text(ctx, fit(where, pw - 60), tx, py + ph - 17, K.red); } }
   }
-  out() { try { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([serialise(this.s)], { type: 'application/json' })); a.href = u; a.download = `lowbell-day-${Math.floor(this.s.t / 1440) + 1}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); this.ui.toast('A copy of everything, folded small. It is in your downloads.', { kind: 'note' }); } catch { this.ui.toast('The copy would not come out.', { kind: 'bad' }); } }
+  out() { try { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([this.text()], { type: 'application/json' })); a.href = u; a.download = `lowbell-day-${Math.floor(this.s.t / 1440) + 1}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); this.ui.toast('A copy of everything, folded small. It is in your downloads.', { kind: 'note' }); } catch { this.ui.toast('The copy would not come out.', { kind: 'bad' }); } }
+  text() { const t = safe(() => this.g.act('export'), null); return typeof t === 'string' ? t : serialise(this.s); }
   in() {
     const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json'; f.onchange = async () => { const file = f.files && f.files[0]; if (!file) return; let s; try { s = deserialise(await file.text()); } catch { this.ui.toast('That is not a satchel. It may once have been.', { kind: 'bad' }); return; } const i = await this.ui.open('slots', { mode: 'into', title: 'Keep it where?' }); if (i === undefined || i === null || i.slot === undefined) return; if (!store.save(i.slot, s)) { this.ui.toast('The browser will not hold on to it.', { kind: 'bad' }); return; } keep(i.slot); this.ui.closeAll(); this.g.act('load', { slot: i.slot }); }; f.click();
   }
@@ -50,18 +51,18 @@ export class Slots extends Win {
   async clear(i) { if (!this.info[i]) { this.sfx('error'); return; } if (await this.ui.ask({ title: 'Clear it out?', text: `Day ${this.info[i].day} goes in the stove, and there is no copy.`, yes: 'Into the stove', no: 'Leave it be' })) { store.drop(i); if (lastSlot() === i) safe(() => localStorage.removeItem(LAST)); this.info = SLOTS.map(infoOf); this.sfx('light_fire'); } }
   async pickSlot(i) {
     const m = this.mode, q = this.info[i]; if ((m === 'load' || m === 'continue') && !q) { this.sfx('error'); return; } if ((m === 'new' || m === 'into' || (m === 'save' && i !== lastSlot())) && q && !(await this.ui.ask({ title: 'Somebody is in it', text: `That one holds day ${q.day}. It would be written over.`, yes: 'Write over it', no: 'Leave it' }))) return;
-    keep(i); if (m === 'save') { this.g.act('save', { slot: i }); this.info = SLOTS.map(infoOf); this.ui.toast('Saved. It is in the pigeonhole.', { kind: 'note' }); this.close({ slot: i }); return; } if (m === 'load' && !this.d.pick) { this.ui.closeAll(); this.g.act('load', { slot: i }); return; } this.close({ slot: i });
+    keep(i); if (m === 'save') { this.g.act('save', { slot: i }); this.close({ slot: i }); return; } if (m === 'load' && !this.d.pick) { this.ui.closeAll(); this.g.act('load', { slot: i }); return; } this.close({ slot: i });
   }
 }
 
 // ---------------------------------------------------------------- settings
-const SET = [['master', 'Everything', 'vol'], ['music', 'Music', 'vol'], ['sfx', 'Doors, boots, blows', 'vol'], ['ambience', 'Weather and birds', 'vol'], ['zoom', 'Size of things', ['As it fits', 'Smallest', 'Small', 'Middling', 'Large', 'Largest']], ['shake', 'Shaking', ['Off', 'On']], ['textSpeed', 'Talking', ['Slow', 'Steady', 'Quick', 'All at once']], ['calm', 'Gentler flashes', ['Off', 'On']]];
-const DEF = { master: 0.8, music: 0.7, sfx: 0.8, ambience: 0.7, zoom: 0, shake: 1, textSpeed: 1, calm: 0 };
+const SET = [['master', 'Everything', 'vol'], ['music', 'Music', 'vol'], ['sfx', 'Doors, boots, blows', 'vol'], ['amb', 'Weather and birds', 'vol'], ['zoom', 'Size of things', ['As it fits', 'Smallest', 'Small', 'Middling', 'Large', 'Largest']], ['shake', 'Shaking', ['Off', 'On']], ['textSpeed', 'Talking', ['Slow', 'Steady', 'Quick', 'All at once']], ['flash', 'Lightning', ['Gentle', 'Bright']]];
+const DEF = { master: 0.8, music: 0.7, sfx: 0.8, amb: 0.8, zoom: 0, shake: 1, textSpeed: 1, flash: 1 };
 export class Settings extends Win {
   constructor(ui, d) { super(ui, d); this.kind = 'settings'; this.solo = true; this.page = 0; }
   get o() { return this.g.settings || (this.g.settings = {}); }
   val(k) { const v = this.o[k]; return v === undefined || v === null ? DEF[k] : v === true ? 1 : v === false ? 0 : v; }
-  put(k, v) { if (this.val(k) === v) return; this.o[k] = typeof this.o[k] === 'boolean' ? !!v : v; safe(() => this.g.applySettings(), 0); if (this.g.applySettings === undefined) safe(() => store.saveSettings(this.o), 0); this.sfx('ui_move'); }
+  put(k, v) { if (this.val(k) === v) return; this.o[k] = k === 'shake' || k === 'flash' ? !!v : v; safe(() => this.g.applySettings(), 0); if (this.g.applySettings === undefined) safe(() => store.saveSettings(this.o), 0); this.sfx('ui_move'); }
   draw(ctx, W, H) {
     if (this.page) return this.controls(ctx, W, H); const slim = W < 330, rh = slim ? 27 : 21, r = this.frame('Settings', slim ? 226 : 350, SET.length * rh + 60, { hints: [['< >', 'Change'], ['Esc', 'Done']] }); S.panel(ctx, 'paper', r.x, r.y + 4, r.w, r.h - 6, { seed: 29, tone: 'fresh' });
     SET.forEach(([k, name, kind], i) => { const x = r.x + 10, y = r.y + 10 + i * rh, w = r.w - 20, v = this.val(k), vol = kind === 'vol', cx = slim ? x + 8 : x + 144, cw = slim ? w - 16 : w - 152, cy = slim ? y + 10 : y; const step = (d) => this.put(k, vol ? Math.max(0, Math.min(1, Math.round(v * 10 + d) / 10)) : (v + d + kind.length) % kind.length);
