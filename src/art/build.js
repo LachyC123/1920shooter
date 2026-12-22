@@ -133,6 +133,15 @@ export function roofGable(px, xl, xr, yE, yA, depth, matName, R, seed, o = {}) {
   }
   px.rect(Math.round(xm) - 1, yA - depth, 3, depth + 1, shade(snow > 0.4 ? P.snow : R, 4)); px.rect(Math.round(xm) + 1, yA - depth, 1, depth, shade(R, 2)); // ridge
 }
+// Flat roof seen from above and in front: a sun-baked terrace inside a parapet, with beam ends poking through the wall
+export function roofFlat(px, x, yW, w, depth, R, seed, o = {}) {
+  const d = Math.round(depth * 0.72), y0 = yW - d, rng = new Rng(seed * 31 + 7);
+  for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) { const n = vnoise((x + i) * 0.14, j * 0.2, seed), edge = i < 3 || i >= w - 3 || j < 4; let v = 4 + (n > 0.62 ? 1 : n < 0.3 ? -1 : 0); if (!edge && j < 9) v -= 2; if (!edge && i < 7) v -= 1; if (edge) v = j < 2 || i < 1 ? 6 : i >= w - 3 ? 3 : 5; px.set(x + i, y0 + j, shade(R, v)); }
+  for (let i = 0; i < w; i++) { const dip = vnoise((x + i) * 0.09, 3, seed) > 0.72 ? 1 : 0; px.set(x + i, yW + dip, shade(R, 6)); px.set(x + i, yW + 1 + dip, shade(R, 5)); px.set(x + i, yW + 2 + dip, shade(R, 4)); px.set(x + i, yW - 1, shade(R, 2)); px.set(x + i, yW - 2, shade(R, 3)); }
+  for (let i = 7; i < w - 6; i += 9 + (seed % 3)) { px.rect(x + i, yW + 6, 3, 3, shade(P.timber, 4)); px.set(x + i, yW + 6, shade(P.timber, 6)); px.rect(x + i, yW + 9, 3, 1, shade(P.timber, 1)); px.rect(x + i + 1, yW + 10, 2, 3, shade(R, 2)); }
+  const k = rng.int(0, 3), rx = x + 12 + rng.int(0, Math.max(1, w - 34)), ry = y0 + 14; // somebody uses the roof
+  if (k === 0) { px.rect(rx, ry, 14, 9, shade(P.madder, 3)); px.frame(rx, ry, 14, 9, shade(P.weld, 4)); px.rect(rx + 3, ry + 3, 8, 3, shade(P.weld, 3)); } else if (k === 1) for (let q = 0; q < 3; q++) { const qx = rx + q * 7, qy = ry + (q & 1) * 3; px.ellipse(qx + 2, qy, 2.6, 3, (a, b, c) => shade(P.brick, c < -0.2 ? 5 : c > 0.5 ? 2 : 3)); px.set(qx + 2, qy - 3, shade(P.brick, 1)); } else if (k === 2) { px.rect(rx, ry - 6, 1, 14, shade(P.timber, 4)); px.rect(rx + 5, ry - 6, 1, 14, shade(P.timber, 3)); for (let q = 0; q < 4; q++) px.rect(rx, ry - 4 + q * 3, 6, 1, shade(P.timber, 5)); } else for (let q = 0; q < 16; q++) px.set(rx + rng.int(0, 13), ry + rng.int(0, 8), shade(q & 1 ? P.madder : P.weld, 4));
+}
 export function ivy(px, x, y, w, hgt, rng, R = P.deep) {
   for (let s = 0; s < w / 4; s++) { let cx = x + rng.f() * w, cy = y + hgt; const L = hgt * rng.range(0.4, 1.05);
     for (let k = 0; k < L; k++) { cy -= 1; cx += rng.range(-0.8, 0.8); if (cx < x - 1 || cx > x + w) break; const v = rng.int(1, 5); px.on(cx, cy, shade(R, v)); px.on(cx + 1, cy, shade(R, v - 1)); if (rng.chance(0.55)) { px.on(cx - 1, cy + 1, shade(R, v)); px.on(cx + 2, cy, shade(R, v - 2)); } } }
@@ -178,7 +187,8 @@ export function house(spec) {
   if (s.roof !== 'front') putChim(false);
   face(x0, s.w, yW, s.storeys, s.seed);
   const wx = s.wing ? (s.wing.side === 'left' ? x0 - 5 : x0 + s.w - s.wing.w + 5) : 0;
-  if (s.roof === 'side') { roofSlope(px, x0 - 6, yW - s.depth + 4, s.w + 12, s.depth, s.roofMat, roofR, s.seed, { moss: s.moss * 0.8, sag: s.sag, snow: s.snow, hip: s.hip, holes: s.ruin }); putChim(true); }
+  if (s.roof === 'flat') { roofFlat(px, x0 - 1, yW, s.w + 2, s.depth, wm.R || s.wallR || P.sand, s.seed); putChim(true); }
+  else if (s.roof === 'side') { roofSlope(px, x0 - 6, yW - s.depth + 4, s.w + 12, s.depth, s.roofMat, roofR, s.seed, { moss: s.moss * 0.8, sag: s.sag, snow: s.snow, hip: s.hip, holes: s.ruin }); putChim(true); }
   else { roofGable(px, x0 - 6, x0 + s.w + 5, yW + 4, yW - gableRise, s.depth, s.roofMat, roofR, s.seed, { moss: s.moss * 0.8, snow: s.snow, wall: um }); putChim(false); putChim(true);
     if (s.w > 50) { window_(px, x0 + (s.w >> 1) - 4, yW - Math.round(gableRise * 0.42), 8, 8, { trim: s.frameR, shutters: null, lattice: s.lattice, arch: true }); out.wins.push([x0 + (s.w >> 1), yW - Math.round(gableRise * 0.42) + 4]); } }
   for (let d = 0; d < s.dormers; d++) { const dw = 20, dx = Math.round(x0 + ((d + 0.5 + (s.wing ? (s.wing.side === 'left' ? 0.5 : -0.5) : 0)) * s.w) / (s.dormers + (s.wing ? 1 : 0)) - dw / 2), dy = yW - Math.round(s.depth * 0.36); wallRect(px, dx + 2, dy, dw - 4, 15, um, s.seed + d, { eave: 3 }); window_(px, dx + 6, dy + 4, 8, 8, { trim: s.frameR, lattice: s.lattice, seed: d }); out.wins.push([dx + 10, dy + 8]); roofGable(px, dx - 1, dx + dw, dy + 3, dy - 8, 13, s.roofMat, roofR, s.seed + d, { snow: s.snow, wall: um, over: 2, moss: s.moss * 0.6 }); }

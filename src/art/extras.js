@@ -1,0 +1,13 @@
+import { Px, shade, C, mix, A_GLOW } from './px.js';
+import { P, INK } from './palettes.js';
+import { Rng } from '../core/rng.js';
+import { vnoise } from '../core/noise.js';
+// Small painted things that belong to systems rather than to one of the big catalogues.
+const rec = (px, ax, ay, o) => ({ px, ax, ay, sway: 0, ...o });
+function mound(w, h, R, seed, fn) { const px = new Px(w + 4, h + 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = (x - w / 2) / (w / 2), b = (y - h) / h, e = a * a + b * b * (1 + 0.2 * Math.sin(x * 0.3 + seed)); if (e > 1) continue; const l = -a * 0.7 - b * 0.9 + (vnoise(x * 0.3, y * 0.3, seed) - 0.5) * 0.9; px.set(x + 2, y + 2, fn ? fn(x, y, a, b, l) : shade(R, 2.4 + l * 2.6)); } return px; }
+export const EXTRAS = {
+  digspot: { n: 3, make(seed) { const px = new Px(20, 13), r = new Rng(seed * 91); for (let i = 0; i < 120; i++) { const a = r.f() * 6.283, q = Math.sqrt(r.f()), x = 10 + Math.cos(a) * q * 8, y = 7 + Math.sin(a) * q * 4.4; px.set(x, y, shade(P.soil, 2 + r.int(0, 2) - (Math.sin(a) > 0.4 ? 1 : 0))); } for (let i = 0; i < 12; i++) { const x = r.int(3, 16), y = r.int(4, 10); px.on(x, y, shade(P.dirt, 5)); px.on(x, y + 1, shade(P.soil, 0)); } return rec(px, 10, 8, { flat: true }); } },
+  charcoal_clamp: { n: 2, make(seed) { const px = mound(46, 30, P.ash, seed, (x, y, a, b, l) => { const v = vnoise(x * 0.22, y * 0.3, seed); return v > 0.58 ? shade(P.moss, 1 + l * 2) : shade(v < 0.3 ? P.char : P.soil, 2 + l * 2.2); }); px.rect(23, 3, 5, 3, shade(P.char, 0)); px.set(24, 4, C('#ff9a3c', A_GLOW)); px.set(26, 4, C('#ffd070', A_GLOW)); for (const x of [9, 20, 33, 40]) { px.rect(x, 27, 3, 2, shade(P.char, 0)); px.set(x + 1, 28, C('#e8642a', A_GLOW)); } px.outline(INK, 0.8); return rec(px, 25, 31, { foot: [40, 15], lights: [[0, -26, 26, 'fire']], smoke: [[0, -29]] }); } },
+  palisade_v: { n: 2, make(seed) { const px = new Px(10, 34), r = new Rng(seed * 5); for (let k = 0; k < 3; k++) { const y = 6 + k * 6 + r.int(-1, 1); for (let j = 0; j < 17; j++) for (let i = 0; i < 6; i++) if (!(j < 3 && Math.abs(i - 2.5) > j * 0.9 + 0.6)) px.set(2 + i, y - 4 + j, shade(P.timber, i < 1 ? 5 : i < 3 ? 4 : i < 5 ? 3 : 2)); } px.outline(INK, 0.8); return rec(px, 5, 32, { foot: [8, 16] }); } },
+  urn_out: { n: 3, make(seed) { const R = [P.brick, P.verdi, P.plaster][seed % 3], px = new Px(16, 24), prof = [3, 4, 3, 2, 3, 5, 6, 6, 7, 7, 7, 6, 6, 5, 4, 3, 3, 4]; prof.forEach((q, j) => { for (let i = -q; i <= q; i++) px.set(8 + i, 4 + j, shade(R, 4.4 - (i / q) * 1.9 - (j > 12 ? 1 : 0))); }); px.rect(3, 12, 11, 1, shade(R, 1)); px.rect(3, 14, 11, 1, shade(R, 6)); px.outline(INK, 0.8); return rec(px, 8, 22, { foot: [12, 7] }); } },
+};

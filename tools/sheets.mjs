@@ -20,6 +20,11 @@ const S = {
     const p = new Px(g.CPX, g.CPX); p.d.set(r.rgba); p.each((x, y, c) => { const a = c >>> 24; if (a === 200) { const d = c & 255; return P.water[Math.max(1, 5 - (d >> 4))]; } if (a === 201) return P.water[4 + (((c >> 8) & 255) > 128 ? 2 : 0)]; return (c | 0xff000000) >>> 0; });
     return [p];
   },
+  async people() {
+    const { drawPerson, drawSleeping, POSES } = await import('../src/art/people.js'); const { LOOKS } = await import('../src/data/looks.js'); const { Px } = await import('../src/art/px.js'); const out = [];
+    for (const d of ['down', 'right', 'up']) { const p = new Px(32 * POSES.length, 40); POSES.forEach((q, i) => p.blit(drawPerson(LOOKS.player, d, q), i * 32, 0)); out.push(p); }
+    for (const id of Object.keys(LOOKS)) out.push(drawPerson(LOOKS[id], 'down', 'idle0'), drawPerson(LOOKS[id], 'right', 'walk0')); out.push(drawPerson(LOOKS.hesper, 'up', 'idle0'), drawSleeping(LOOKS.bartle)); return out;
+  },
   async houses() {
     const { house } = await import('../src/art/build.js');
     return [house({ seed: 1, w: 84, shutters: P.madder, box: P.blossom, chim: [0.78], ivy: 1 }), house({ seed: 2, w: 72, wall: 'stone', frame: 0, roofMat: 'slate', roof: 'front', doorX: 0.5, doorCol: P.mossc }),
