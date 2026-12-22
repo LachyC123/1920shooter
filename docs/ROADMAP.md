@@ -18,6 +18,7 @@ underground really does carry you across the country above. See `LORE.md`.
 | People | 52 speaking characters, 289 topics, daily timetables, homes, weather habits, memory of what you have said | `playtest folk`, `playtest story` |
 | The great bells | One in each of the twelve old regions, each with its own centrepiece, puzzle and note. People nearby point the way and pencil it on your map. Woken bells are a way to travel; all twelve have an ending | `bells` (wakes each in the running game), `twelve` (asking, ending, saving, loading), `validate bells 1920 7 4242`: 33 of 33 reachable on foot from the nearest town |
 | Matters (quests) | 26, all of which can be settled, with their objects fetched from where they lie | `playtest matters` |
+| Errands | 46 written stories, given to real residents of generated towns: about 450 at any seed. Letters between towns, things lost in caves and wild places, quarrels next door, shortages. Boards and gossip point to who is asking; people tell you where somebody is. Some change who lives where. Neighbouring towns almost never share a story | `errands all` settles every one in the running game; `errands walk` plays three on foot; `validate errands`: 48 lost things walked to and back in three seeds |
 | Rival explorers | Ten, with nerve, luck, haunts, injuries, finds, grudges and news. They empty chests before you do and leave a card | simulated on the same clock; heard about in talk |
 | Creatures | Grazers, flocks, hunters, sleepers and guards, with fear, hunger, day and night habits | `playtest fight`: 12 hostile kinds |
 | Doing things | Combat, gathering, mining, felling, digging, farming, fishing, cooking, smithing, crafting, alchemy, netting, climbing by grapple, diving, boats, camping, busking | `playtest gear hook uses uses1`, `hands fish` |
@@ -30,7 +31,7 @@ underground really does carry you across the country above. See `LORE.md`.
 
 ## Partly there
 * **The other 23 regions.** Each has its own ground, plants, trees, houses, creatures, light, goods and wild places. They are generated,
-  not authored: townsfolk there talk, but in shared lines rather than their own stories, and apart from the great bells they have no matters of their own.
+  not authored: townsfolk have errands (above), but otherwise talk in shared lines, and apart from the great bells no region there has a story of its own.
 * **Ecology.** Creatures eat, flee and hunt in view. Populations do not rise and fall over the years.
 * **World events** happen in Amberlow. Elsewhere there is weather, wildlife and trade only.
 * **Housing.** You can rent, camp and rest. You cannot own or furnish a house.
@@ -53,10 +54,9 @@ underground really does carry you across the country above. See `LORE.md`.
 
 ## Next, in order
 1. A second authored region to Amberlow's standard. The Drowned Kingdom is the best candidate: tides, bells under water, boats.
-2. Matters for generated towns, built from who lives there and what lies near.
-3. Events outside Amberlow.
-4. Population-level ecology.
-5. Co-operative play, once it can be tested with separate clients.
+2. Events outside Amberlow.
+3. Population-level ecology.
+4. Co-operative play, once it can be tested with separate clients.
 
 ## Known issues
 * The map takes 4 to 7 ms a frame while open, and labels crowd around Much Tolling at the closest zoom.

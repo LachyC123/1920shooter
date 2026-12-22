@@ -1,0 +1,42 @@
+import { hash2, hash2f, Rng } from '../core/rng.js';
+import { MW, SEA } from './macro.js';
+import { F } from '../art/ground.js';
+import { linkAt } from './links.js';
+import { roomOf, conn } from './underground.js';
+import { greatNear } from './greats.js';
+import { walkable } from './walk.js';
+import { ART, sprite } from '../art/registry.js';
+import { CARRY, FETCH, LOCAL, BRING } from '../data/errands.js';
+// Who wants what, in the towns nobody wrote. Settled entirely by the seed: the same people always have the same trouble.
+export const POOL = { carry: CARRY, fetch: FETCH, local: LOCAL, bring: BRING };
+const memo = new WeakMap(), M = (gen) => { let q = memo.get(gen.m); if (!q) memo.set(gen.m, (q = {})); return q; };
+export function lands(gen) { // which landmass each chunk belongs to
+  const q = M(gen); if (q.land) return q.land; const e = gen.m.elev, L = (q.land = new Int32Array(MW * MW)), st = []; let n = 0; for (let i = 0; i < MW * MW; i++) { if (L[i] || e[i] < SEA) continue; n++; L[i] = n; st.push(i); while (st.length) { const k = st.pop(), x = k % MW; for (const j of [x > 0 ? k - 1 : -1, x < MW - 1 ? k + 1 : -1, k - MW, k + MW]) if (j >= 0 && j < MW * MW && !L[j] && e[j] >= SEA) { L[j] = n; st.push(j); } } } return L;
+}
+const dry = (gen, x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5) || 1; for (let i = 0; i <= n; i++) { const k = Math.round(y0 + ((y1 - y0) * i) / n) * MW + Math.round(x0 + ((x1 - x0) * i) / n); if (gen.m.elev[k] < SEA || gen.m.lake[k]) return false; } return true; };
+const TOWNS = (gen) => (M(gen).towns ||= gen.m.towns.filter((t) => t.size > 0));
+function ranks(gen) { // each town's order of stories, spread so that next-door towns do not tell the same one
+  const q = M(gen); if (q.rank) return q.rank; q.rank = new Map(); const T = TOWNS(gen), used = {}; for (const t of T) { const R = {}; for (const c in POOL) { const L = POOL[c].map((s, i) => { let d = 90; for (const [x, y] of used[c + s.k] || []) d = Math.min(d, Math.hypot(x - t.x, y - t.y)); return [d + hash2f(t.id, i, gen.seed + 1600 + c.length) * 14, i]; }).sort((a, b) => b[0] - a[0]).map((e) => e[1]); R[c] = L; for (const i of L.slice(0, c === 'carry' && t.size > 3 ? 2 : 1)) (used[c + POOL[c][i].k] ||= []).push([t.x, t.y]); } q.rank.set(t.id, R); } return q.rank;
+}
+const PLAN = [[], ['carry', 'fetch'], ['carry', 'fetch', 'local'], ['carry', 'fetch', 'local', 'bring'], ['carry', 'fetch', 'local', 'bring', 'carry'], ['carry', 'fetch', 'local', 'bring', 'carry']];
+function base(gen, t) { // givers only, so that two towns can look at each other without going round in circles
+  const q = (M(gen).base ||= new Map()); let B = q.get(t.id); if (B) return B; B = []; q.set(t.id, B); const o = gen.town(t), folk = o.npcs.filter((n) => !n.child && n.job !== 'child' && n.home), R = ranks(gen).get(t.id), busy = new Set(), told = new Set(), r = new Rng(hash2(t.id, 21, gen.seed)); let plan = PLAN[t.size].slice(); if (t.size === 1 && hash2f(t.id, 3, gen.seed) < 0.5) plan[1] = hash2f(t.id, 4, gen.seed) < 0.5 ? 'local' : 'bring';
+  if (!neighbour(gen, t, 0)) plan = plan.map((c) => (c === 'carry' ? 'bring' : c)); plan.forEach((c, i) => { const S = POOL[c]; for (const k of R[c]) { const st = S[k]; if (told.has(st.k)) continue; const L = folk.filter((n) => !busy.has(n.id) && (st.by ? st.by.includes(n.job) : n.job !== 'guard')); if (!L.length) continue; const a = r.pick(L); busy.add(a.id); told.add(st.k); B.push({ id: `${t.id}.${i}`, i, c, k: st.k, town: t.id, a }); break; } }); return B;
+}
+export function neighbour(gen, t, n) { const L = lands(gen), T = TOWNS(gen).filter((q) => q !== t && L[q.y * MW + q.x] === L[t.y * MW + t.x]).map((q) => [Math.hypot(q.x - t.x, q.y - t.y), q]).filter((q) => q[0] < 52).sort((a, b) => a[0] - b[0]); return T.length ? T[Math.min(n, T.length - 1)][1] : null; }
+export function errandsOf(gen, t) { // [{ id, c, k, town, a, b, to }] with a and b as residents
+  const q = (M(gen).of ||= new Map()); let E = q.get(t.id); if (E) return E; E = []; q.set(t.id, E); const mine = base(gen, t), givers = new Set(mine.map((e) => e.a.id)); let c = 0;
+  for (const e of mine) { const r = new Rng(hash2(t.id, 40 + e.i, gen.seed)), o = { ...e, b: null, to: null }; if (e.c === 'carry') { const to = neighbour(gen, t, c++ ? 2 : r.int(0, 1)), g2 = new Set(base(gen, to).map((x) => x.a.id)), L = gen.town(to).npcs.filter((n) => !n.child && n.job !== 'child' && n.home), P = L.filter((n) => !g2.has(n.id)); if (!L.length) continue; o.to = to; o.b = r.pick(P.length ? P : L); } else if (e.c === 'local') { if (POOL.local.find((s) => s.k === e.k).self) o.b = e.a; else { const L = gen.town(t).npcs.filter((n) => !n.child && n.job !== 'child' && n.home && n.id !== e.a.id && !givers.has(n.id) && n.home !== e.a.home), P = L.length ? L : gen.town(t).npcs.filter((n) => !n.child && n.job !== 'child' && n.id !== e.a.id); if (!P.length) continue; o.b = r.pick(P); givers.add(o.b.id); } o.to = t; } E.push(o); } return E;
+}
+export const townById = (gen, id) => (M(gen).byId ||= new Map(gen.m.towns.map((t) => [t.id, t]))).get(id);
+// Where a lost thing really lies: a wild place that is truly there, or a chamber you can truly walk to. Paints chunks, so it is a worker's job.
+export function findSite(gen, tid, on, salt) {
+  const t = townById(gen, tid), C = []; for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) { const d = Math.hypot(x, y), cx = t.x + x, cy = t.y + y; if (d < 2.4 || d > 9 || cx < 1 || cy < 1 || cx > MW - 2 || cy > MW - 2 || gen.inAmber(cx, cy) || greatNear(gen, cx, cy) || gen.townsNear(cx, cy).some((q) => Math.abs(q.x - cx) <= 1 && Math.abs(q.y - cy) <= 1)) continue; if (on === 'cave' ? !linkAt(gen, 0, cx, cy) : new Rng(hash2(cx, cy, gen.seed + 800)).f() > 0.36) continue; if (!dry(gen, t.x, t.y, cx, cy)) continue; C.push([Math.abs(d - 4.6) + hash2f(cx, cy, gen.seed + salt) * 3, cx, cy]); }
+  const up = new Map(), home = gen.town(t).center, both = (x, y) => { const o = { cache: up }; return walkable(gen, 0, home[0] * 16, home[1] * 16, x, y, o) && walkable(gen, 0, x, y, home[0] * 16, home[1] * 16, o); }; C.sort((a, b) => a[0] - b[0]); for (const [, cx, cy] of C.slice(0, 14)) {
+    const ch = gen.generate(0, cx, cy); if (on === 'wild') { const p = ch.pois.find((q) => q.id.startsWith('wild:')); if (!p || ['bandits', 'den', 'mirelights'].includes(p.kind)) continue; const s = spot(ch, p.x * 16, p.y * 16, 46, salt); if (s && both(s[0], s[1] + 10)) return { z: 0, x: s[0], y: s[1], kind: p.kind, px: p.x, py: p.y }; continue; }
+    const l = ch.links.find((q) => q.to === 1); if (!l) continue; if (!both(l.x * 16, l.y * 16 + 14)) continue; const kind = linkAt(gen, 0, cx, cy).kind, below = new Map(); for (const [dx, dy] of [[-1, 0], [0, -1], [1, 0], [0, 1]].sort((a, b) => hash2f(a[0] + 5, a[1] + salt, gen.seed) - hash2f(b[0] + 5, b[1] + salt, gen.seed))) { const jx = cx + dx, jy = cy + dy, b = roomOf(gen, 1, jx, jy); if (gen.inAmber(jx, jy) || !(dx ? conn(gen, 1, Math.max(cx, jx), cy).w : conn(gen, 1, cx, Math.max(cy, jy)).n)) continue; const c1 = gen.generate(1, jx, jy), s = spot(c1, b.x * 16, b.y * 16, 10, salt); if (s && walkable(gen, 1, l.x * 16, l.y * 16 + 14, s[0], s[1] + 10, { cache: below }) && walkable(gen, 1, s[0], s[1] + 10, l.x * 16, l.y * 16 + 14, { cache: below })) return { z: 1, x: s[0], y: s[1], kind, px: l.x, py: l.y }; } } return null;
+}
+function spot(ch, x, y, r0, salt) { // somewhere with room to stand, near but not on top of what is there
+  const X = ch.cx * 512, Y = ch.cy * 512, bad = (px, py) => { const u = px - X, v = py - Y; if (u < 20 || v < 26 || u > 491 || v > 491) return true; for (const [a, b] of [[0, 0], [-10, 0], [10, 0], [0, -9], [0, 10], [0, 18], [-12, 12], [12, 12]]) if (ch.flags[((v + b) >> 3) * 64 + ((u + a) >> 3)] & (F.SOLID | F.FACE | F.WATER | F.DEEP | F.FALL)) return true; for (const o of ch.objs) { if (Math.abs(o.x - px) > 60 || Math.abs(o.y - py) > 60 || !ART[o.s]) continue; const s = sprite(o.s, o.v), ft = s && s.foot; if (ft && ft.length && Math.hypot(o.x - px, (o.y - py) * 1.3) < 24) return true; } for (const b of ch.buildings) if (Math.abs(b.x - px) < 70 && py > b.y - 90 && py < b.y + 16) return true; return false; };
+  for (let r = r0; r < r0 + 90; r += 9) for (let i = 0; i < 12; i++) { const a = ((i * 5 + salt) % 12) * 0.5236, px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r * 0.75); if (!bad(px, py)) return [px, py]; } return null;
+}

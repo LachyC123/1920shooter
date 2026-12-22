@@ -15,13 +15,14 @@ const CAST = words(`hesper maudlin perrin sill quarrie corrow tib ansel yarrow a
 const POIS = words(`much_tolling little_tolling wheat_chimney hushwood standing_stones logging_camp charcoal_camp rook_cabin lightning_oak
   hollow_tree hallow_castle old_patience ship_on_hill stillmere priory swallow abandoned_well toll_camp windmill pellow_orchard hobday_farm
   sheepfold watchtower crossroads hidden_shrine sunk_lane nether_tolling underlull low_bell carillon_gate drowned_cellar mushroom_farm ossuary
-  castle_dungeon third_stair mine_deep old_roofs heron_pool mossback_hollow meteor_pit`);
+  castle_dungeon third_stair mine_deep old_roofs heron_pool mossback_hollow meteor_pit under_post second_swallow the_queue last_stair
+  great_evergreen great_drowned great_ironspine great_golden great_shattered great_ashen great_mire great_imperial great_frozen great_verdant great_silent`);
 const REGION_IDS = words(`amberlow evergreen drowned ironspine golden shattered ashen mire imperial frozen verdant silent glass_steppe pale_orchard
   rustmoor chime_barrens salt_road inkwood cinder_downs hollow_hills long_shallows kings_waste moth_country last_acre`);
 const FOLK = words('farmer merchant guard sailor miner noble monk child innkeeper hunter nomad northerner islander undertenant scholar beggar');
 const PLAIN = new Set(words(`morning day dusk night rain snow fog clear spring summer autumn winter festival hurt rich bellrung
   letter1 letter2 letter3 letter4 letter5 letter6 letter7`));
-const GAME_FLAGS = new Set([]); // flags dialogue may test that only game code sets. None at present, by design.
+const GAME_FLAGS = new Set(['instrument', 'lowbell_rung', ...POIS.filter((p) => p.startsWith('great_'))]); // flags dialogue may test that only game code sets
 const LIM = { page: 170, q: 44, bark: 60, book: 260, examine: 110, title: 46, journal: 260 };
 
 let ITEMS = {}; try { ({ ITEMS } = await import('../src/data/items.js')); } catch { /* being rewritten; fall back to quest items only */ }

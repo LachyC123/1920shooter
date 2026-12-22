@@ -11,14 +11,14 @@ import { houseSpec } from './styles.js';
 // plus extra loops. Depth sets the character: 1 cellars and caves, 2 the drowned streets of the Wick and the
 // Carillon, 3 the Low Dark, with its fungal country and its sea.
 // Authored ground is solid to it: a chamber that would have leaned on Amberlow leans the other way instead.
-const conn = (gen, z, x, y) => { const h = hash2f(x, y, gen.seed + 1100 + z), A = gen.amber[z] && gen.amber[z].solid, xw = A && gen.inAmber(x - 1, y), xn = A && gen.inAmber(x, y - 1); return { w: !xw && (h < 0.5 || xn || hash2f(x, y, gen.seed + 1110 + z) < 0.34), n: !xn && (h >= 0.5 || xw || hash2f(x, y, gen.seed + 1120 + z) < 0.3) }; };
+export const conn = (gen, z, x, y) => { const h = hash2f(x, y, gen.seed + 1100 + z), A = gen.amber[z] && gen.amber[z].solid, xw = A && gen.inAmber(x - 1, y), xn = A && gen.inAmber(x, y - 1); return { w: !xw && (h < 0.5 || xn || hash2f(x, y, gen.seed + 1110 + z) < 0.34), n: !xn && (h >= 0.5 || xw || hash2f(x, y, gen.seed + 1120 + z) < 0.3) }; };
 export const THEMES = {
   1: [['cave', 5], ['wet', 2], ['ore', 2.4], ['crystal', 1], ['roots', 1.6], ['crypt', 1.2], ['nest', 1]],
   2: [['street', 4], ['ruin', 2], ['cave', 1.4], ['carillon', 1.8], ['crypt', 1.2], ['wet', 1.2], ['mine', 1.6]],
   3: [['fungal', 5], ['sea', 3], ['carillon', 1.6], ['crystal', 1.6], ['cave', 1], ['bones', 1]],
 };
 export const themeAt = (gen, z, cx, cy) => { const r = new Rng(hash2(cx >> 1, cy >> 1, gen.seed + 1130 + z)); return r.weighted(THEMES[z]); };
-const roomOf = (gen, z, cx, cy) => { const [x, y] = caveNode(gen, z, cx, cy), r = hash2f(cx, cy, gen.seed + 1140 + z), th = themeAt(gen, z, cx, cy); const big = th === 'sea' ? 15 : th === 'fungal' ? 10 : th === 'street' ? 9 : 5; return { x, y, rx: big + r * 5, ry: (big + r * 4) * 0.72, th }; };
+export const roomOf = (gen, z, cx, cy) => { const [x, y] = caveNode(gen, z, cx, cy), r = hash2f(cx, cy, gen.seed + 1140 + z), th = themeAt(gen, z, cx, cy); const big = th === 'sea' ? 15 : th === 'fungal' ? 10 : th === 'street' ? 9 : 5; return { x, y, rx: big + r * 5, ry: (big + r * 4) * 0.72, th }; };
 // Chambers and passages belonging to one chunk, in tiles, for the map
 export function passages(gen, z, cx, cy) {
   const A = gen.amber[z], inA = gen.inAmber(cx, cy) && A && A.solid, X = cx * CH, Y = cy * CH, hit = (x0, y0, x1, y1) => x1 >= X && x0 < X + CH && y1 >= Y && y0 < Y + CH, rooms = [], tunnels = [];

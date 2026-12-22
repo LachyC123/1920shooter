@@ -1,6 +1,7 @@
 import { Px } from '../art/px.js';
 import { sprite, ART } from '../art/registry.js';
 import { F, CC, CPX } from '../art/ground.js';
+import { findSite } from '../world/errands.js';
 import { WorldGen } from '../world/chunkgen.js';
 import { REGIONS } from '../world/regions.js';
 import { NZ } from '../world/links.js';
@@ -10,11 +11,15 @@ const key = (cx, cy) => cx * 4096 + cy, B64 = 64, BN = CPX / B64;
 // The loaded part of the world: which chunks exist, what they are made of, and what can be walked on.
 export class World {
   constructor(R, seed, season, workerFactory) {
-    this.R = R; this.seed = seed; this.season = season; this.gen = new WorldGen(seed, season); this.chunks = new Map(); this.pending = new Map(); this.z = 0; this.ep = 1; this.handles = new Map(); this.room = null; this.workers = []; this.queue = []; this.gone = {}; this.onChunk = null; this.onDrop = null; this.errors = [];
+    this.R = R; this.factory = workerFactory; this.seed = seed; this.season = season; this.gen = new WorldGen(seed, season); this.chunks = new Map(); this.pending = new Map(); this.z = 0; this.ep = 1; this.handles = new Map(); this.room = null; this.workers = []; this.queue = []; this.gone = {}; this.onChunk = null; this.onDrop = null; this.errors = [];
     const n = workerFactory ? Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1)) : 0;
     for (let i = 0; i < n; i++) { try { const w = workerFactory(); w.busy = 0; w.up = false; w.onerror = (e) => { this.errors.push('worker ' + (e.message || 'failed')); w.dead = true; }; w.onmessage = ({ data }) => this.recv(w, data); w.postMessage({ t: 'init', seed, season }); this.workers.push(w); } catch { /* generate on this thread instead */ } }
   }
-  recv(w, m) { if (m.t === 'ready') { w.up = true; return; } w.busy--; if (m.t === 'fail') { this.errors.push(m.err); this.pending.delete(m.k); return; } if (m.ep !== this.ep) return; this.pending.delete(m.k); this.admit(m.c); }
+site(town, on, salt) { // looking for somewhere a thing could be lost takes a while, so it has a worker to itself and never holds up the ground
+    if (!this.scout && this.factory) { try { const w = (this.scout = this.factory()); w.jobs = new Map(); w.onerror = () => { w.dead = true; for (const f of w.jobs.values()) f(null); }; w.onmessage = ({ data: m }) => { if (m.t !== 'site') return; const f = w.jobs.get(m.n); w.jobs.delete(m.n); f && f(m.q); }; w.postMessage({ t: 'init', seed: this.seed, season: this.season }); } catch { this.factory = null; } }
+    const w = this.scout; if (!w || w.dead) return Promise.resolve(findSite(this.gen, town, on, salt)); return new Promise((ok) => { const n = (this.sn = (this.sn || 0) + 1); w.jobs.set(n, ok); w.postMessage({ t: 'site', n, town, on, salt }); });
+  }
+  recv(w, m) { if (m.t === 'ready') { w.up = true; return; }  w.busy--; if (m.t === 'fail') { this.errors.push(m.err); this.pending.delete(m.k); return; } if (m.ep !== this.ep) return; this.pending.delete(m.k); this.admit(m.c); }
   setLayer(z) { if (z === this.z && !this.stale) return; this.stale = false; for (const c of this.chunks.values()) this.drop(c); this.chunks.clear(); this.pending.clear(); this.z = z; this.ep++; }
   setSeason(s) { if (s === this.season) return; this.season = s; this.gen.season = s; for (const w of this.workers) w.postMessage({ t: 'season', season: s }); this.handles.clear(); this.stale = true; this.setLayer(this.z); }
   // ---- streaming
