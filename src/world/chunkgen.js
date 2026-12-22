@@ -6,6 +6,7 @@ import { REGIONS, RI } from './regions.js';
 import { buildAmberlow } from './amberlow.js';
 import { townOverlay } from './settlement.js';
 import { wildPoi } from './poi.js';
+import { greatNear, greatOverlay } from './greats.js';
 import { underChunk } from './underground.js';
 import { house } from '../art/build.js';
 
@@ -20,6 +21,7 @@ export class WorldGen {
   overlays(z, cx, cy) {
     const out = [], a = this.amber[z]; if (a) { const o = a.at(cx, cy); if (o) out.push(o); }
     if (z === 0) for (const t of this.townsNear(cx, cy)) { const o = this.town(t).at(cx, cy); if (o) out.push(o); }
+    if (z === 0) { const q = greatNear(this, cx, cy), o = q && greatOverlay(this, q).at(cx, cy); if (o) out.push(o); }
     return out;
   }
   townsNear(cx, cy) { const out = []; for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) { const t = this.m.townAt.get(y * MW + x); if (t) out.push(t); } return out; }
@@ -80,7 +82,7 @@ export class WorldGen {
     const clear = (x, y, m2 = 0) => { for (const c of claim) if (x > c[0] - m2 && x < c[2] + m2 && y > c[1] - m2 && y < c[3] + m2) return false; return true; };
     const at = (a, tx, ty) => a[clamp(Math.round(ty) + AP, 0, FW - 1) * FW + clamp(Math.round(tx) + AP, 0, FW - 1)];
     this.crops(ch, ov, X, Y, free, season, put);
-    if (!inA) wildPoi(this, ch, { X, Y, put, free, clear, claim, at, f, fo, C0, season });
+    if (!inA && !greatNear(this, cx, cy)) wildPoi(this, ch, { X, Y, put, free, clear, claim, at, f, fo, C0, season });
     this.flora(ch, X, Y, { f, fo, rg, free, clear, at, put, claim, season, snow });
     delete ch.free; return ch;
   }
@@ -101,11 +103,11 @@ export class WorldGen {
   flora(ch, X, Y, c) {
     const { f, fo, rg, free, clear, at, put, claim, season, snow } = c, s = this.seed; let canopy = 0;
     // trees: jittered lattice whose spacing follows canopy density
-    const step = 30, x0 = X * 16, y0 = Y * 16, taken = [];
+    const step = 30, x0 = X * 16, y0 = Y * 16, taken = [], GB = this.inAmber(X >> 5, Y >> 5) ? null : greatNear(this, X >> 5, Y >> 5), open = (x, y) => !GB || Math.hypot((x - GB.x) / (GB.region === 'verdant' ? 12 : 10), (y - GB.y - 4) / (GB.region === 'verdant' ? 13 : 9)) > 1;
     for (let j = 0; j < 512 / step; j++) for (let i = 0; i < 512 / step; i++) {
       const gx = Math.floor(x0 / step) + i + 1, gy = Math.floor(y0 / step) + j + 1, q = hash2(gx, gy, s + 300), px = gx * step + (q & 31) - 6, py = gy * step + ((q >> 5) & 31) - 6; if (px < x0 || py < y0 || px >= x0 + 512 || py >= y0 + 512) continue;
       const tx = px / 16 - X, ty = py / 16 - Y, fr = at(fo, tx, ty), R = REGIONS[at(rg, tx, ty)], roll = hash2f(gx, gy, s + 301), dens = R.dens / 62, prob = fr > 0.1 ? 0.12 + fr * dens * 1.15 : 0.018 + (1 - R.open) * 0.05;
-      if (roll > prob) continue; if (!free(px, py) || !free(px - 8, py) || !free(px + 8, py) || !free(px, py - 8) || at(f.D, tx, ty) < 0.8 || at(f.R, tx, ty) < 0.9 || !clear(px, py, 12)) continue;
+      if (roll > prob || !open(px / 16, py / 16)) continue; if (!free(px, py) || !free(px - 8, py) || !free(px + 8, py) || !free(px, py - 8) || at(f.D, tx, ty) < 0.8 || at(f.R, tx, ty) < 0.9 || !clear(px, py, 12)) continue;
       const kind = this.pickClump(R.trees, px, py, 0.011, s + 302, q); let ok = true; for (const t of taken) if (Math.abs(t[0] - px) < 17 && Math.abs(t[1] - py) < 13) { ok = false; break; } if (!ok) continue; taken.push([px, py]); canopy++; put(kind, px, py, { v: (q >>> 12) & 63, f: (q >>> 20) & 1 });
     }
     // undergrowth: species drift in patches rather than being scattered evenly

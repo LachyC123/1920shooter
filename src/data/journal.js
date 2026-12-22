@@ -1,5 +1,6 @@
 // What the player writes down. First person, plain, a bit tired, noticing things.
 
+import { GREATS } from './greats.js';
 export const PLACES = {
   much_tolling: { title: "Much Tolling", t: "A village on the west bank of the Lull. Everybody's doorstep is newer than their door. Three people started to say hello as if they'd met me, and then looked at the sky." },
   little_tolling: { title: "Little Tolling", t: "The doors come up to my chest. There's a frame where the bell was and somebody has tied flowers to it with fishing line. It's very tidy. I hadn't expected that it would be so tidy." },
@@ -46,6 +47,7 @@ export const PLACES = {
   mossback_hollow: { title: "Mossback Hollow", t: "I had my lunch on a mossy bank and it got up. It was very decent about it. It had a pillowcase on one horn." },
   meteor_pit: { title: "The Pit", t: "A hole with scorched grass all round it and a neat rope round that, put up by bandits. Whatever's at the bottom is warm, and is the only thing I've met here that came from above." },
 };
+for (const id in GREATS) PLACES['great_' + id] = { title: GREATS[id].title, t: GREATS[id].find };
 
 export const REGIONS = {
   amberlow: { title: "Amberlow", sub: "lamplight, coming up through the ground", t: "Wheat and hedges and bells at dusk. It's going down so slowly that everybody's had time to be polite about it." },

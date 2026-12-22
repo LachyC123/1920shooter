@@ -4,9 +4,10 @@ import { EXTRAS } from './extras.js';
 import { PROPS } from './props.js';
 import { FURNITURE } from './furniture.js';
 import { LANDMARKS } from './landmarks.js';
+import { GREATBELLS } from './greatbells.js';
 import { Px } from './px.js';
 // One lookup for every painted thing in the world. Sprites are painted on first use and kept.
-export const ART = { ...EXTRAS, ...REGIONAL, ...FLORA, ...FURNITURE, ...PROPS, ...LANDMARKS, oat_stand: FLORA.barley, item_spot: { n: 1, make: () => ({ px: new Px(1, 1), ax: 0, ay: 0, foot: null }) } }; // item_spot: somewhere a thing has been left; the game draws the thing
+export const ART = { ...EXTRAS, ...REGIONAL, ...FLORA, ...FURNITURE, ...PROPS, ...LANDMARKS, ...GREATBELLS, oat_stand: FLORA.barley, item_spot: { n: 1, make: () => ({ px: new Px(1, 1), ax: 0, ay: 0, foot: null }) } }; // item_spot: somewhere a thing has been left; the game draws the thing
 
 const cache = new Map();
 export const hasArt = (n) => n in ART;

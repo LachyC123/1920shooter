@@ -2219,6 +2219,23 @@ export const QUESTS = {
       { if: "flag:sister_known", t: "Mrs Nethercott's sister went up forty years ago and never wrote. She'd be fifty-eight. She was a great one for things being exact, and she liked a lot of drawers." },
       { if: "flag:sisters", t: "She's going down on Sunday. It's about an ironing board. I'm to say it's about the board." },
     ] },
+  twelve_notes: { title: "Twelve Notes", npc: "osric", xp: 900, reward: [], done: "flag:instrument",
+    steps: [
+      { if: "found:great_evergreen | found:great_drowned | found:great_ironspine | found:great_golden | found:great_shattered | found:great_ashen | found:great_mire | found:great_imperial | found:great_frozen | found:great_verdant | found:great_silent | flag:lowbell_rung", t: "There's more than the one. Twelve cities, twelve bells, a note each. Nobody's drawn a map of them, because everybody thinks the other eleven are a story. If I ask people in a place about their own, they'll say." },
+      { if: "flag:lowbell_rung", t: "The A is under Amberlow, and is awake. It was never really asleep. It was just being quiet for the baby." },
+      { if: "flag:great_evergreen", t: "The oak in the Evergreen says it when there's a wind. Mm." },
+      { if: "flag:great_drowned", t: "I bought the Drowned Kingdom's bell back. It cost sixty pence, and it seems they'd been keeping mine." },
+      { if: "flag:great_ironspine", t: "The Century Clock struck. I was leaning on it at the time. I'd like it noted that it was due." },
+      { if: "flag:great_golden", t: "Something went down the well in the Expanse, and four seconds later every camel in the desert sat." },
+      { if: "flag:great_shattered", t: "The Split Bell's mended. You can see the join. I like it better with the join." },
+      { if: "flag:great_ashen", t: "The one in the Ashes has stopped at last, and then it rang, which isn't the same thing as not stopping." },
+      { if: "flag:great_mire", t: "I've sung with the Mire. I was the low part. They'd had a vacancy." },
+      { if: "flag:great_imperial", t: "The Great C is plaster. The floor isn't. I'm not to enquire." },
+      { if: "flag:great_frozen", t: "The Held Stroke has landed. It had been eleven hundred years coming down." },
+      { if: "flag:great_verdant", t: "I took a present to the bell nobody rings, and it rang." },
+      { if: "flag:great_silent", t: "There's a bell on the Silent Coast again. It's about the size of a pear." },
+      { if: "flag:instrument", t: "All twelve. I stood in the middle of it. I hadn't known that it was one thing." },
+    ] },
 };
 
 // Quest objects that dialogue gives, takes or tests and that src/data/items.js does not already have.

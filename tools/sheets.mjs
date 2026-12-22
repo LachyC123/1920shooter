@@ -4,6 +4,7 @@ import { C } from '../src/art/px.js';
 import { P } from '../src/art/palettes.js';
 const which = process.argv[2], scale = +(process.argv[3] || 3), bg = P.grass[3];
 const S = {
+  async bells() { const { GREATBELLS: G } = await import('../src/art/greatbells.js'); const out = []; for (const k in G) for (let i = 1; i <= G[k].n; i++) out.push(G[k].make(i)); return out; },
   async trees() {
     const t = await import('../src/art/trees.js');
     return [t.broadleaf(1), t.broadleaf(2, { size: 1.25, moss: 0.4 }), t.broadleaf(3, { size: 0.8, leaf: P.lime }), t.broadleaf(4, { leaf: P.oak, size: 0.75, spread: 1.05, tall: 0.8, fruit: P.madder }), t.broadleaf(5, { leaf: P.gold }), t.broadleaf(6, { leaf: P.russet }),

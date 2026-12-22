@@ -14,7 +14,7 @@ const out = (px, ax, ay, o = {}) => { const { ink = 0.82, ...r } = o; px.outline
 
 // ------------------------------------------------------------------ masonry and openings
 // Big worked stone. Joints stay quiet so a whole wall reads as a mass; stains do the storytelling.
-const masonry = (R = P.stone, bw = 13, rh = 7, o = {}) => { const { base = 0.6, stain = 0.2, chip = 0.06 } = o; return (u, v, s) => {
+export const masonry = (R = P.stone, bw = 13, rh = 7, o = {}) => { const { base = 0.6, stain = 0.2, chip = 0.06 } = o; return (u, v, s) => {
   const row = Math.floor(v / rh), off = h(row, 0, s) * bw; let x = u + off + 900, i = Math.floor(x / bw), a = i * bw + h(i, row, s) * bw * 0.34, b = (i + 1) * bw + h(i + 1, row, s) * bw * 0.34; if (x < a) { i--; b = a; a = i * bw + h(i, row, s) * bw * 0.34; }
   const lx = x - a, rx = b - x, ly = v - row * rh, k = h(i, row, s + 1), big = vnoise(u * 0.045, v * 0.05, s + 9), run = vnoise(u * 0.32, v * 0.035, s + 5);
   let t = base + (k - 0.5) * 0.2 + (big - 0.5) * 0.24 - (run > 0.66 ? stain * 0.6 : 0); if (k > 1 - chip) t -= 0.2; if (rx < 1 || ly >= rh - 1) return tn(R, t - 0.36); if (ly < 1) t += 0.13; else if (ly >= rh - 2) t -= 0.1; if (lx < 1) t += 0.07; if (h(i * 3 + 1, row, s + 3) > 0.9 && lx > 2 && lx < 5 && ly > 1 && ly < 4) t -= 0.16; return tn(R, t); }; };
