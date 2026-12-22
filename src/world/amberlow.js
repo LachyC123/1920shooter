@@ -5,6 +5,7 @@ import { AMBER } from './macro.js';
 import { ROAD, G, FACE, WP } from '../art/ground.js';
 import { P } from '../art/palettes.js';
 import { houseSpec } from './styles.js';
+import { caveNode } from './links.js';
 
 // Amberlow, placed by hand. Coordinates below are local tiles: x 0..447 west to east, y 0..383 north to south.
 // The surface (0), the old cellars and the Underlull (1), and Nether Tolling with what lies past it (2) share x,y.
@@ -19,8 +20,8 @@ const chest = (loot, e) => ({ use: 'chest', data: { loot, ...e } }), search = (l
 export const PORTALS = { tavern: { z: 1, x: 140, y: 197 }, reeve: { z: 1, x: 146.6, y: 177.4 }, castle: { z: 1, x: 352, y: 97 } }; // interior doors that open into the ground rather than the street
 
 export function buildAmberlow(gen) {
-  const o0 = new Overlay('amber', 0), o1 = new Overlay('amber1', 1), o2 = new Overlay('amber2', 2); o1.solid = o2.solid = true;
-  surface(gen, loc(o0), new Rng(gen.seed + 41)); cellars(gen, loc(o1), new Rng(gen.seed + 42)); nether(gen, loc(o2), new Rng(gen.seed + 43)); return { 0: o0, 1: o1, 2: o2 };
+  const o0 = new Overlay('amber', 0), o1 = new Overlay('amber1', 1), o2 = new Overlay('amber2', 2), o3 = new Overlay('amber3', 3); o1.solid = o2.solid = true;
+  surface(gen, loc(o0), new Rng(gen.seed + 41)); cellars(gen, loc(o1), new Rng(gen.seed + 42)); nether(gen, loc(o2), new Rng(gen.seed + 43)); lowdark(gen, loc(o3)); return { 0: o0, 1: o1, 2: o2, 3: o3 };
 }
 
 function surface(gen, a, r) {
@@ -172,4 +173,13 @@ function nether(gen, a, r) {
   a.tunnel([[320, 120], [334, 124], [347, 122]], 1.8); a.room(347, 121, 6, 4, 1); a.add('ladder', 347, 118.6, into(1)); a.link(347, 118.6, 1); a.add('low_lantern', 343, 120);
   // Old Roofs: the drowned end of town that even Nether Tolling moved out of
   a.poi('old_roofs', 300, 226, 14); a.room(300, 228, 17, 11); a.tunnel([[284, 206], [292, 218]], 2); a.lake(304, 233, 11, 5, WP.under); for (const [x, y, v] of [[292, 224.6, 0], [302, 223.4, 1], [310.6, 225.4, 2]]) a.build('or' + v, x, y, { land: 'nether_house', v, kind: 'nether_home', cw: 86, cd: 40, path: false, abandoned: true, seed: 50 + v }); a.add('chimney_ground', 300, 231, { use: 'chimney', data: { id: 'roofs' } }); a.add('rowboat', 296, 231.4, { use: 'boat' }); a.add('stairs_down', 313, 229.6, into(3)); a.link(313, 229.6, 3); a.spawn('hushling', 306, 228); a.spawn('potcrab', 296, 226, { asleep: 1 }); a.add('chest_old', 287, 230, chest('nether_home'));
+}
+// ---- the Low Dark, where the stair from the Old Roofs comes out. The rest of this layer belongs to nobody and is made, not placed.
+function lowdark(gen, a) {
+  a.poi('last_stair', 313, 232, 10); a.room(313, 233, 11, 7); a.add('ladder', 313, 229.6, into(2)); a.link(313, 229.6, 2); a.mat(313, 232, 6, G.LOWSTREET); a.plaza(313, 232, 5, 3, ROAD.LOW); a.add('low_lantern', 309.4, 230.4, { use: 'light' }); a.add('low_lantern', 316.6, 230.4, { use: 'light' }); a.add('bench', 309.6, 234.4, { use: 'sit' });
+  // five carriers came this far, and each of them left the stick behind for the next
+  for (let i = 0; i < 5; i++) a.add('item_spot', 305 + i * 0.9, 231 - (i & 1) * 0.3, { use: 'examine', data: { item: 'walking_stick', t: ['A walking stick, leaned with care. The notches go to four feet and stop.', 'A second stick. Same ash, same hand, the same split in the ferrule.', 'A third. Whoever it was had begun to put the date on, and then thought better of it.', 'A fourth. There is a note tied on: YOU WILL WANT BOTH HANDS.', 'A fifth. It is still damp from somebody\'s glove.'][i] } });
+  a.add('offering_bowl', 310.4, 232.8, ex('Five post office buttons, and a space.')); a.add('chest_iron', 317.4, 232, chest('chest_rare', { lock: 'hallow_third_stair', lt: 'Locked. There is a small 3 stamped beside the keyhole, and a drawing of a castle.', items: [['hour_candle', 1], ['bellmetal_scrap', 4], ['sapphire', 1]] })); a.add('signpost', 313, 235.6, sign('low_sign')); a.add('fungus_tree', 320, 236, { v: 1 }); a.add('fungus_tree', 305.4, 237, { v: 2 }); for (const [x, y] of [[319, 233.6], [321, 235], [307, 236.6], [304.4, 235], [315, 238]]) a.add('glowcap_tall', x, y, { v: (x * 3) & 3 });
+  for (const [x, y] of [[178, 246], [180, 245], [179, 244]]) { const q = caveNode(gen, 3, x, y), X = q[0] - OX, Y = q[1] - OY; a.tunnel([[313, 233], [(313 + X) / 2 + 3, (233 + Y) / 2 - 2], [X, Y]], 2.2); }
+  a.spawn('glowsnail', 318, 236); a.spawn('stonetoad', 307, 235.4); a.spawn('bigmoth', 313, 236);
 }

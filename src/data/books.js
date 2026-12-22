@@ -349,6 +349,7 @@ export const NOTICES = [
 
 // Milestones, fingerposts and shop fronts. The first dozen ids are the ones Amberlow uses.
 export const SIGNS = {
+  low_sign: ["UP: Tuesday.\nDOWN: ask."],
   much_tolling_green: "MUCH TOLLING. Church, Mill, Inn, Post. Beneath in small letters: and Below.",
   much_tolling_west: "HUSHWOOD, 2 m. Beneath, nailed on later: Go home by dusk. Beneath that, nailed on later still: Please.",
   bridge_stone: "THIS BRIDGE was built on top of the last one, by the grandsons of the men who built that, on top of theirs.",

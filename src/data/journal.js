@@ -30,6 +30,7 @@ export const PLACES = {
   nether_tolling: { title: "Nether Tolling", t: "A street. Lamps, a pump, washing out. Somebody's cat. They looked at my boots, not unkindly, and a woman said, 'Oh, it's upstairs. Mind the mat.'" },
   underlull: { title: "The Underlull", t: "The river has got a lake down here. A coin of daylight comes down the old well and lies on the water. Someone's made a jetty so as to sit by it." },
   low_bell: { title: "The Low Bell", t: "I took it for the wall. It's the size of a chapel, and it's green, and it was humming so low that I only noticed when I leaned on it, and then I didn't want to stop." },
+  last_stair: { title: "The Last Stair", t: "It stops being anybody's down here. There were five walking sticks leaning on the rock at the bottom, all the same make as mine. I looked at mine. I kept hold of it." },
   carillon_gate: { title: "The Gate", t: "Green and bronze, and no handle. The mosaic in front is worn into a hollow by people standing. It's warm in here. It smells of a room where somebody's asleep." },
   drowned_cellar: { title: "The Drowned House", t: "Table laid for six, and the plates full of lake. In the window of the shop beside it there's a card: READY FOR COLLECTION." },
   mushroom_farm: { title: "Granny Damp's", t: "Rows and rows of them, all glowing a bit. An old woman was telling the front row about her second husband. The back row were craning." },
