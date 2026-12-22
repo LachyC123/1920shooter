@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LOWBELL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="An open-world pixel-art exploration game about a land that sinks wherever no bell is rung.">
+<style>
+html,body{margin:0;height:100%;background:#0f0b14;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;left:0;top:0;display:block;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
+#world{width:100vw;height:100vh;width:100dvw;height:100dvh}
+#note{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:30em;color:#d8c49a;font:16px/1.5 Georgia,serif;text-align:center;padding:1em;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="world"></canvas><canvas id="ui"></canvas><p id="note">Waking the ringers...</p>
+<script type="module">import { boot } from './src/main.js'; boot();</script>
+</body>
+</html>

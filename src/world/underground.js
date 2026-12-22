@@ -18,6 +18,14 @@ export const THEMES = {
 };
 export const themeAt = (gen, z, cx, cy) => { const r = new Rng(hash2(cx >> 1, cy >> 1, gen.seed + 1130 + z)); return r.weighted(THEMES[z]); };
 const roomOf = (gen, z, cx, cy) => { const [x, y] = caveNode(gen, z, cx, cy), r = hash2f(cx, cy, gen.seed + 1140 + z), th = themeAt(gen, z, cx, cy); const big = th === 'sea' ? 15 : th === 'fungal' ? 10 : th === 'street' ? 9 : 5; return { x, y, rx: big + r * 5, ry: (big + r * 4) * 0.72, th }; };
+// Chambers and passages belonging to one chunk, in tiles, for the map
+export function passages(gen, z, cx, cy) {
+  const A = gen.amber[z], inA = gen.inAmber(cx, cy) && A && A.solid, X = cx * CH, Y = cy * CH, hit = (x0, y0, x1, y1) => x1 >= X && x0 < X + CH && y1 >= Y && y0 < Y + CH, rooms = [], tunnels = [];
+  if (A) { for (const q of A.rooms) if (hit(q.x - q.rx, q.y - q.ry, q.x + q.rx, q.y + q.ry)) rooms.push([q.x, q.y, q.rx, q.ry]); for (const q of A.tunnels) if (hit(Math.min(q[0], q[2]) - 2, Math.min(q[1], q[3]) - 2, Math.max(q[0], q[2]) + 2, Math.max(q[1], q[3]) + 2)) tunnels.push(q.slice(0, 5)); }
+  if (inA) return { rooms, tunnels }; const a = roomOf(gen, z, cx, cy); rooms.push([a.x, a.y, a.rx, a.ry]); const s = gen.seed + z * 7000;
+  for (const [x, y, dx, dy, k] of [[cx, cy, -1, 0, 'w'], [cx, cy, 0, -1, 'n'], [cx + 1, cy, -1, 0, 'w'], [cx, cy + 1, 0, -1, 'n']]) { if (!conn(gen, z, x, y)[k]) continue; const p = roomOf(gen, z, x, y), q = roomOf(gen, z, x + dx, y + dy), mx = (p.x + q.x) / 2 + (hash2f(x, y, s + 5) - 0.5) * 14, my = (p.y + q.y) / 2 + (hash2f(x, y, s + 6) - 0.5) * 14, w = 1.5 + hash2f(x, y, s + 7) * 1.1; tunnels.push([p.x, p.y, mx, my, w], [mx, my, q.x, q.y, w]); }
+  return { rooms, tunnels };
+}
 export function underChunk(gen, z, cx, cy, season) {
   const f = gen.F, X = cx * CH, Y = cy * CH, s = gen.seed + z * 7000, ov = gen.overlays(z, cx, cy), inA = gen.inAmber(cx, cy) && gen.amber[z] && gen.amber[z].solid;
   f.H.fill(0.5); f.R.fill(9); f.RT.fill(0); f.W.fill(9); f.D.fill(9); f.DT.fill(0); f.CK.fill(0); f.wall.fill(0); f.floor.fill(0); f.WPAL.fill(WP.under); f.FX.fill(0); f.FY.fill(0);
