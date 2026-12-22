@@ -1,0 +1,77 @@
+import { ramp, C } from './px.js';
+// Hue-shifted ramps, dark to light. Shadows lean violet-blue, lights lean yellow. One master
+// set keeps every region related; regions then choose which ramps dominate.
+export const INK = C('#1a1420');
+export const P = {
+  ink: ramp('#0f0b14', '#1a1420', '#2a2030'),
+  // foliage
+  oak: ramp('#16241f', '#1f3a2a', '#2d5631', '#467538', '#6b9640', '#9bb84f', '#cbd56c'),
+  lime: ramp('#1b2a20', '#2c4a2c', '#446b32', '#64903c', '#8fb049', '#bccd62', '#e4e58c'),
+  deep: ramp('#0f1c1d', '#152c29', '#1e4335', '#2c5e3e', '#437c47', '#699b54', '#9dbd6c'),
+  pine: ramp('#0e1b20', '#14302f', '#1d463e', '#2b604c', '#437f5b', '#6a9f6d', '#9cc186'),
+  birch: ramp('#223021', '#3a502c', '#597537', '#7f9a43', '#a9bb55', '#d2d975', '#eff0a6'),
+  gold: ramp('#33201a', '#5e3820', '#8f5a26', '#bf8430', '#e2ae42', '#f4d368', '#fdf0a2'),
+  russet: ramp('#2a1619', '#4f2320', '#7f3625', '#ae512c', '#d47839', '#eda556', '#fbd187'),
+  blossom: ramp('#3c2434', '#6d3f55', '#a0627a', '#cf8fa0', '#ecbcc1', '#f8dcd8', '#fff5ea'),
+  willow: ramp('#1a2a24', '#2c4631', '#46653a', '#688545', '#92a654', '#bdc670', '#e2e29a'),
+  jungle: ramp('#0c1f1d', '#113a2c', '#17583a', '#237845', '#43994c', '#7fbb57', '#c4dc6f'),
+  // ground
+  grass: ramp('#28402f', '#38582f', '#4d7336', '#658a3c', '#7ea046', '#9ab654', '#bccb6c'),
+  meadow: ramp('#33482c', '#4b6632', '#677f39', '#839a43', '#a0b24f', '#bdc762', '#dadb84'),
+  forest: ramp('#1c2b26', '#28402d', '#375634', '#4a6c3a', '#608242', '#7b994e', '#9cb263'),
+  litter: ramp('#2a2025', '#42302b', '#5e4431', '#7b5b38', '#987443', '#b59153', '#d1b16c'),
+  dirt: ramp('#33262a', '#4e3a33', '#6d523f', '#8c6c4c', '#a9875b', '#c4a472', '#dfc593'),
+  soil: ramp('#241a20', '#3a2a29', '#523b32', '#6c4f3d', '#86664b', '#a07f5c', '#bb9c74'),
+  mud: ramp('#1f1c22', '#322b2c', '#483d36', '#5f5140', '#77674d', '#91805f', '#ad9b78'),
+  sand: ramp('#6b4a3a', '#94694a', '#b98b5b', '#d5ab6f', '#e8c88a', '#f4dea8', '#fcf0cc'),
+  snow: ramp('#55658c', '#7888ac', '#9dadc8', '#bfcedd', '#dbe6ec', '#eff5f4', '#ffffff'),
+  ash: ramp('#17141c', '#26222b', '#38333b', '#4d474c', '#65605f', '#817b75', '#a09a8e'),
+  // rock & masonry
+  rock: ramp('#1e1b2a', '#332f42', '#4d4858', '#6b666f', '#8d8886', '#afaa9c', '#d2ccb4', '#efe9cf'),
+  cliff: ramp('#2a2029', '#463536', '#655045', '#876e56', '#a78d6a', '#c6ad83', '#e1cda3'),
+  moss: ramp('#1f3329', '#34502f', '#527238', '#7a9545', '#a7b75c'),
+  stone: ramp('#221f2c', '#3a3644', '#575360', '#787478', '#9b9790', '#beb9a7', '#ddd8c0', '#f3eed8'),
+  bronze: ramp('#1c2226', '#2c3d3b', '#41594e', '#6b6b43', '#9a7f3f', '#caa24a', '#efcf78', '#fff1b5'),
+  verdi: ramp('#14282b', '#1f4442', '#2f655a', '#4a8b74', '#75b093', '#aed3b2', '#e0efd0'),
+  brick: ramp('#33191f', '#55272a', '#7a3a31', '#9d523d', '#bd7150', '#d8956d', '#ecbb94'),
+  plaster: ramp('#58474a', '#83695d', '#aa8d72', '#cdb18a', '#e4cda3', '#f3e4c0', '#fdf6de'),
+  limewash: ramp('#5a5260', '#85807f', '#aca79c', '#cdc8b5', '#e5e0ca', '#f5f1de', '#ffffff'),
+  // wood
+  bark: ramp('#1c1318', '#332224', '#4e342d', '#6c4a38', '#8b6346', '#ab7f5a', '#cba177'),
+  timber: ramp('#1d1419', '#352325', '#51352c', '#704b36', '#906443', '#b08256', '#cfa574', '#e8c89a'),
+  greywood: ramp('#201d25', '#38343a', '#544e50', '#736b67', '#938a80', '#b3aa9a', '#d2cab5'),
+  birchbark: ramp('#3a3438', '#6f6a68', '#a7a297', '#d3cebd', '#f0ecda', '#fffdf0'),
+  // roofs
+  thatch: ramp('#38261f', '#5b3f28', '#815d32', '#a67d3e', '#c79f4f', '#e2c06a', '#f4dc93'),
+  oldthatch: ramp('#2b2523', '#463b30', '#64553d', '#83714c', '#a18f60', '#bdab7a', '#d6c79a'),
+  tile: ramp('#331820', '#562429', '#7e352f', '#a54b37', '#c76744', '#e08a5b', '#f0b282'),
+  slate: ramp('#171b2b', '#262d42', '#38435b', '#4e5d74', '#6a7b8c', '#8c9ca5', '#b3bfbf'),
+  shingle: ramp('#241a1f', '#3d2b2a', '#594035', '#775843', '#957354', '#b2906b', '#ceaf8a'),
+  // water & ice
+  water: ramp('#122a45', '#1a4460', '#256079', '#357f8f', '#549fa3', '#87c1b4', '#c3e2cb', '#f2fbe9'),
+  murk: ramp('#141f24', '#1d3233', '#2b4840', '#3f604c', '#5c7c5c', '#86a077', '#b8c59a', '#e4e8c4'),
+  tropic: ramp('#0f3558', '#14557a', '#1c7a98', '#2ba1ae', '#55c4bd', '#95e0cb', '#cff3da', '#f7fff0'),
+  ice: ramp('#2e4a78', '#4a6f9e', '#7299c0', '#9dc0d8', '#c4dee8', '#e3f2f2', '#ffffff'),
+  lava: ramp('#3a0f17', '#741a1a', '#b5321a', '#e65f1c', '#fb9a2c', '#ffd25a', '#fff6b8'),
+  // crops, metals, cloth
+  wheat: ramp('#57391f', '#835a26', '#b08432', '#d3ab45', '#ebcb62', '#f8e58c', '#fff7c0'),
+  gold2: ramp('#4a2a1a', '#7f4a1c', '#b87a24', '#e3ae38', '#f9d95f', '#fff3a6'),
+  iron: ramp('#1b1d2a', '#31364a', '#4d566b', '#707c8c', '#9aa7ae', '#c9d2cf', '#f2f6ec'),
+  rust: ramp('#26171b', '#472525', '#6f362a', '#964d30', '#ba6c3b', '#d6935a'),
+  madder: ramp('#321321', '#5a1d2b', '#87293a', '#b23c43', '#d05e54', '#e88f76'),
+  woad: ramp('#171c38', '#232f58', '#33487c', '#4a689c', '#6e8eb8', '#a0b9d0'),
+  weld: ramp('#4a3119', '#775322', '#a87c2c', '#d0a63d', '#eaca61', '#f9e79a'),
+  mossc: ramp('#1c2a22', '#2f432e', '#475f39', '#657f48', '#8a9f5f', '#b4c084'),
+  plum: ramp('#23142e', '#3b1f47', '#5a3060', '#7c4a79', '#a06f94', '#c59fb3'),
+  undyed: ramp('#4a3f42', '#756659', '#a08e75', '#c7b596', '#e2d4b6', '#f6edd6'),
+  umber: ramp('#22181d', '#3a2829', '#573d35', '#775744', '#987558', '#b99772'),
+  teal: ramp('#10262c', '#18413f', '#236058', '#378174', '#5ca48d', '#94c9ab'),
+  char: ramp('#131118', '#221f28', '#36323b', '#4e4a52', '#6c676b', '#8f8a87'),
+  // skin tones: [shadow, mid, base, light]
+  skin: [ramp('#7a4538', '#b8765a', '#e0a582', '#f7cfa8'), ramp('#6b3a30', '#a2654a', '#cb9067', '#e8b88c'),
+    ramp('#4e2a28', '#7f4c3a', '#a87050', '#c89670'), ramp('#331d22', '#56332f', '#7a4c3e', '#9e6c54'), ramp('#7e4a4a', '#bf8272', '#eab69c', '#fde0c4')],
+  hair: [ramp('#1a1420', '#30222a', '#4b3535', '#6b4e46'), ramp('#3a2020', '#5f3524', '#8b5130', '#b67543'), ramp('#5a3a1e', '#8f642c', '#c49341', '#e8c46c'),
+    ramp('#4c1d1c', '#7f2f22', '#b24d2c', '#dc7c40'), ramp('#4e4a56', '#7d7a80', '#adaaa6', '#dcd9cc'), ramp('#2b2a3a', '#45475c', '#666b80', '#9095a2')],
+  glow: ramp('#7a3417', '#c4641f', '#f29a38', '#ffce6b', '#fff1b8'),
+  spore: ramp('#1b2f4a', '#235d72', '#2f9a97', '#66d6b8', '#c0f7d6'),
+};

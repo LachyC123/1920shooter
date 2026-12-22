@@ -1,0 +1,14 @@
+{
+  "name": "lowbell",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LOWBELL - an open-world pixel-art exploration game about a land that sinks",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "validate": "node tools/validate.mjs",
+    "sheets": "node tools/sheets.mjs",
+    "playtest": "node tools/playtest.mjs",
+    "build": "node tools/build.mjs"
+  }
+}
