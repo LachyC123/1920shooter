@@ -334,5 +334,7 @@ export function wrap(str, width, o = {}) { // -> lines; keeps explicit newlines,
     } out.push(line);
   } return out;
 }
+// As wrap, but with the lines as even as they will go, for anything set centred
+export function even(str, width, o = {}) { const L = wrap(str, width, o); if (L.length < 2 || String(str).includes('\n')) return L; let w = width; while (w > 30 && wrap(str, w - 3, o).length === L.length) w -= 3; return wrap(str, w, o); }
 export function fit(str, width, o = {}) { str = clean(str); if (measure(str, o) <= width) return str; while (str.length > 1 && measure(str + '...', o) > width) str = str.slice(0, -1); return str.replace(/[ ,.]+$/, '') + '...'; }
 export const lineHeight = (n = 'body') => FONTS[n].line;

@@ -33,9 +33,9 @@ export class Win {
   }
   // Rows of equal or listed heights. draw(i, x, y, w, h, hot); o.ok(i); rows are at least 16 px for thumbs.
   list(id, x, y, w, h, n, rowH, draw, o = {}) {
-    const top = [0]; for (let i = 0; i < n; i++) top.push(top[i] + (typeof rowH === 'function' ? rowH(i) : rowH)); const bar = top[n] > h ? 7 : 0; this.lists[id] = { n, top, h };
+    if (typeof rowH === 'number' && !o.head && n * rowH > h) h = Math.max(rowH, Math.floor(h / rowH) * rowH); const top = [0]; for (let i = 0; i < n; i++) top.push(top[i] + (typeof rowH === 'function' ? rowH(i) : rowH)); const bar = top[n] > h ? 7 : 0; this.lists[id] = { n, top, h, head: o.head }; let first = o.at || 0; while (o.head && first < n - 1 && o.head(first)) first++;
     if (this.want && this.want[0] === id) { const i = Math.min(n - 1, this.want[1]); this.want = null; this.reveal(id, i); this.focus = id + ':' + i; }
-    this.view(id, x, y, w, h, top[n], (y0) => { for (let i = 0; i < n; i++) { const yy = y0 + top[i], hh = top[i + 1] - top[i]; if (yy > y + h || yy + hh < y) continue; const hot = this.area(id + ':' + i, x, yy, w - bar, hh, { ok: () => o.ok && o.ok(i), sel: o.sel, first: i === (o.at || 0), i, on: o.on && (() => o.on(i)) }); draw(i, x, yy, w - bar, hh, this.focus === id + ':' + i || hot); } });
+    this.view(id, x, y, w, h, top[n], (y0) => { for (let i = 0; i < n; i++) { const yy = y0 + top[i], hh = top[i + 1] - top[i]; if (yy > y + h || yy + hh < y) continue; const hot = o.head && o.head(i) ? false : this.area(id + ':' + i, x, yy, w - bar, hh, { ok: () => o.ok && o.ok(i), sel: o.sel, first: i === first, i, on: o.on && (() => o.on(i)) }); draw(i, x, yy, w - bar, hh, this.focus === id + ':' + i || hot); } });
     return +(String(this.focus).startsWith(id + ':') ? this.focus.slice(id.length + 1) : -1);
   }
   reveal(id, i) { const L = this.lists[id]; if (!L) return; const t = this.sc[id] || 0, a = L.top[i], b = L.top[i + 1]; if (a < t) this.sc[id] = a; else if (b > t + L.h) this.sc[id] = b - L.h; }
@@ -45,7 +45,7 @@ export class Win {
   // ---- furniture
   btn(id, str, x, y, w, o = {}) {
     const h = o.h || 17, hot = this.area(id, x, y, w, h, { ok: o.off ? () => this.sfx('error') : o.ok, first: o.first, off: o.off, nav: o.nav }), c = this.ctx, on = hot || o.on; S.panel(c, 'label', x, y, w, h, { tone: o.off ? 'kraft' : on ? 'red' : o.tone || 'fresh', seed: (x * 7 + y * 3 + w) % 9 + 1 });
-    const col = o.off ? P.umber[4] : on ? K.cream : K.ink, iw = o.icon ? 14 : 0, tw = measure(str) + iw; let tx = x + ((w - tw) >> 1); if (o.icon) { S.img(c, S.icon(o.icon, col, on ? K.cream : K.wax), tx, y + ((h - 12) >> 1)); tx += iw; } text(c, str, tx, y + ((h - 7) >> 1), col); if (hot && o.hand) this.hand = [x, y + ((h - 9) >> 1)]; return hot;
+    const col = o.off ? P.umber[4] : on ? K.cream : K.ink, iw = o.icon ? 17 : 0, tw = measure(str) + iw; let tx = x + ((w - tw) >> 1); if (o.icon) { S.img(c, S.icon(o.icon, col, on ? K.cream : K.wax), tx, y + ((h - 12) >> 1)); tx += iw; } text(c, str, tx, y + ((h - 7) >> 1), col); if (hot && o.hand) this.hand = [x, y + ((h - 9) >> 1)]; return hot;
   }
   tick(x, y, w, h) { this.edge(x, y, w, h); }
   edge(x, y, w, h, col = K.wax) { // four brass-coloured brackets that breathe
@@ -58,11 +58,11 @@ export class Win {
     S.shadow(c, x, y, w, h); S.panel(c, 'leather', x, y, w, h, { brass: 1, seed: S.seedOf(title) % 20 + 1 });
     if (title) { const tw = Math.min(measure(title, 'display') + 26, w - 48), tx = x + ((w - tw) >> 1); S.shadow(c, tx, y - 10, tw, 21, 0.3); S.panel(c, 'label', tx, y - 10, tw, 22, { seed: 3 }); text(c, fit(title, tw - 14, { font: 'display' }), x + (w >> 1), y - 6, K.ink, { font: 'display', align: 'center' }); }
     if (o.close !== false) this.seal(x + w - 13, y - 8);
-    const hint = !slim && !this.ui.touch && o.hints !== null; if (hint) this.hints(o.hints || [['E', 'Choose'], ['Esc', 'Close']], x + (w >> 1), y + h - 15);
-    return { x: x + 9, y: y + 15, w: w - 18, h: h - 15 - (hint ? 18 : 9), slim, fx: x, fy: y, fw: w, fh: h };
+    const hint = !slim && !this.ui.touch && o.hints !== null; if (hint) this.hints(o.hints || [['E', 'Choose'], ['Esc', 'Close']], x + (w >> 1), y + h - 18);
+    return { x: x + 9, y: y + 15, w: w - 18, h: h - 15 - (hint ? 22 : 9), slim, fx: x, fy: y, fw: w, fh: h };
   }
-  seal(x, y) { const hot = this.area('close', x - 3, y - 3, 23, 23, { ok: () => { this.sfx('ui_back'); this.back ? this.back(true) : this.close(); }, skip: true }); S.img(this.ctx, S.SEAL_X(), x, y - (this.over === 'close' ? 1 : 0)); return hot; }
-  hints(list, cx, y) { const c = this.ctx, pad = this.ui.pad, m = { E: 'A', Esc: 'B', Q: 'LB', F: 'RB', I: 'Y' }; const L = list.map(([k, t]) => [pad ? m[k] || k : k, t]); let w = -10; for (const [k, t] of L) w += Math.max(11, measure(k) + 6) + 4 + measure(t) + 10; let x = cx - (w >> 1); for (const [k, t] of L) { x += S.keycap(c, k, x, y - 2, text, measure) + 4; x = text(c, t, x, y, K.onLeather, { shadow: P.ink[1] }) + 9; } }
+  seal(x, y) { x = Math.min(x, this.W - 18); const hot = this.area('close', x - 3, y - 3, 23, 23, { ok: () => { this.sfx('ui_back'); this.back ? this.back(true) : this.close(); }, skip: true }); S.img(this.ctx, S.SEAL_X(), x, y - (this.over === 'close' ? 1 : 0)); return hot; }
+  hints(list, cx, y) { const c = this.ctx, pad = this.ui.pad, m = { E: 'A', Esc: 'B', Q: 'LB', F: 'RB', I: 'Y' }; const L = list.map(([k, t]) => [pad ? m[k] || k : k, t]); let w = -10; for (const [k, t] of L) w += Math.max(11, measure(k) + 6) + (t ? 4 + measure(t) + 10 : 2); let x = cx - (w >> 1); for (const [k, t] of L) { x += S.keycap(c, k, x, y - 2, text, measure) + (t ? 4 : 2); if (t) x = text(c, t, x, y, K.onLeather, { shadow: P.ink[1] }) + 9; } }
   // cloth index tabs along the top edge of a sheet; names shorten to icons when there is no room
   tabs(list, cur, x, y, w, set) {
     const c = this.ctx, full = list.map((t) => measure(t.name) + 13), wide = full.reduce((a, b) => a + b + 2, 0) <= w, tw = wide ? full : list.map(() => Math.min(30, Math.floor((w - list.length) / list.length))); let X = x;
@@ -76,11 +76,12 @@ export class Win {
   go(id, quiet) { if (id === this.focus) return; this.focus = id; const m = /^(.*):(\d+)$/.exec(id || ''); if (m && this.lists[m[1]]) this.reveal(m[1], +m[2]); const a = this.find(id); if (a && a.on) a.on(); if (!quiet) this.sfx('ui_move'); this.ui.dirty = true; }
   move(d) {
     const cur = this.find(this.focus), m = /^(.*):(\d+)$/.exec(this.focus || ''), L = m && this.lists[m[1]], [dx, dy] = DIR[d]; if (cur && cur.adj && dx) { cur.adj(dx); return; }
-    if (L && dy) { const i = +m[2] + dy; if (i >= 0 && i < L.n) { this.reveal(m[1], i); this.go(m[1] + ':' + i); return; } }
+    if (L && dy) { let i = +m[2] + dy; while (L.head && i >= 0 && i < L.n && L.head(i)) i += dy; if (i < 0 && L.head) this.sc[m[1]] = 0; if (i >= 0 && i < L.n) { this.reveal(m[1], i); this.go(m[1] + ':' + i); return; } }
     if (cur && cur.pane && dy) { const v = this.views.find((q) => q.id === cur.id), t = this.sc[cur.id] || 0, n = Math.max(0, Math.min(v.max, t + dy * 22)); if (n !== t) { this.sc[cur.id] = n; return; } }
     if (cur && cur.nav && cur.nav[d] !== undefined) { const j = cur.nav[d]; if (j && this.find(j)) this.go(j); return; }
     const c = cur || { x: this.W / 2, y: 0, w: 0, h: 0, id: '' }, cx = c.x + c.w / 2, cy = c.y + c.h / 2; let best = null, bs = 1e9;
     for (const a of this.areas) { if (a.skip || a === cur || (L && dy && a.id.startsWith(m[1] + ':'))) continue; const ax = a.x + a.w / 2, ay = a.y + a.h / 2, along = dx ? (ax - cx) * dx : (ay - cy) * dy; const gap = dx ? (dx > 0 ? a.x - (c.x + c.w) : c.x - (a.x + a.w)) : dy > 0 ? a.y - (c.y + c.h) : c.y - (a.y + a.h); if (along <= 2 || gap < -3) continue; const lap = dx ? Math.min(a.y + a.h, c.y + c.h) - Math.max(a.y, c.y) : Math.min(a.x + a.w, c.x + c.w) - Math.max(a.x, c.x), off = dx ? Math.abs(ay - cy) : Math.abs(ax - cx), score = Math.max(0, gap) + (lap > 0 ? off * 0.2 : off * 2.2 + 12); if (score < bs) { bs = score; best = a; } }
+    if (!best && L && dx) for (const a of this.areas) { if (a.skip || a.id.startsWith(m[1] + ':') || a.y < c.y) continue; const d = a.y * 4 + Math.abs(a.x - c.x); if (d < bs) { bs = d; best = a; } } // a list with nothing beside it: on to whatever comes after
     if (best) { const q = /^(.*):(\d+)$/.exec(best.id); if (q && this.lists[q[1]] && this.last && this.last[q[1]] !== undefined && this.find(q[1] + ':' + this.last[q[1]])) best = this.find(q[1] + ':' + this.last[q[1]]); if (m) (this.last ||= {})[m[1]] = +m[2]; this.go(best.id); }
   }
   act() { const a = this.find(this.focus); if (a && a.ok) { if (!a.mute) this.sfx('ui_ok'); a.ok(); } }

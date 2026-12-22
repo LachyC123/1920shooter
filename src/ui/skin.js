@@ -74,8 +74,9 @@ o110.............
 ..o..............`, Bz));
 
 // Paper. Tone comes in a few flat washes with ragged edges, never speckle; edges are handled, corners are lost.
-const PAPER = { fresh: [P.plaster[2], P.plaster[3], P.plaster[4], mix(P.plaster[5], P.plaster[4], 0.4), P.plaster[5], mix(P.plaster[5], P.plaster[6], 0.55)], kraft: [P.umber[3], P.cliff[4], P.cliff[5], mix(P.plaster[3], P.cliff[5], 0.4), P.plaster[3], mix(P.plaster[3], P.plaster[4], 0.5)] };
+const soft = (T) => { T[3] = mix(T[4], T[3], 0.62); T[5] = mix(T[4], T[5], 0.62); return T; }, PAPER = { fresh: [P.plaster[2], P.plaster[3], P.plaster[4], mix(P.plaster[5], P.plaster[4], 0.4), P.plaster[5], mix(P.plaster[5], P.plaster[6], 0.55)], kraft: [P.umber[3], P.cliff[4], P.cliff[5], mix(P.plaster[3], P.cliff[5], 0.4), P.plaster[3], mix(P.plaster[3], P.plaster[4], 0.5)] };
 PAPER.old = [P.cliff[3], P.cliff[4], P.plaster[3], mix(P.plaster[4], P.plaster[3], 0.45), P.plaster[4], mix(P.plaster[4], P.plaster[5], 0.45)];
+for (const k in PAPER) soft(PAPER[k]);
 PAPER.red = [P.madder[0], P.madder[1], P.madder[2], mix(P.madder[2], P.madder[3], 0.35), mix(P.madder[2], P.madder[3], 0.7), P.madder[3]];
 PAPER.blue = [P.woad[0], P.woad[1], P.woad[1], mix(P.woad[1], P.woad[2], 0.5), P.woad[2], P.woad[3]];
 export function paper(w, h, o = {}) {
@@ -101,15 +102,15 @@ export function label(w, h, o = {}) {
   if (o.lift) p.rect(2, h - 1, w - 4, 1, INK); return p;
 }
 export function wood(w, h, o = {}) { // three or so planks for a sign
-  const p = new Px(w, h), R = o.R || P.timber, n = Math.max(2, Math.round(h / 34)), ph = h / n, s = o.seed || 4;
+  const p = new Px(w, h), R = o.R || P.timber, n = o.n || Math.max(2, Math.round(h / 34)), ph = h / n, s = o.seed || 4;
   for (let y = 0; y < h; y++) { const k = Math.min(n - 1, Math.floor(y / ph)), yy = y - Math.round(k * ph), l = Math.round(hash2f(k, 1, s) * 3), rr = Math.round(hash2f(k, 2, s) * 3), H = Math.round((k + 1) * ph) - Math.round(k * ph);
     for (let x = l; x < w - rr; x++) { if ((x - l < 2 || w - rr - 1 - x < 2) && (yy < 1 || yy > H - 2)) continue; const g = gnoise(x * 0.03, y * 0.5 + k * 9, s + 2) + gnoise(x * 0.008, y * 0.9 + k * 5, s + 3) * 0.6; let v = g > 0.34 ? 4 : g < -0.36 ? 2 : 3; if (yy === 0) v = 5; if (yy === H - 1) v = 1; if (x - l < 2) v = Math.max(1, v - 1) + (x === l ? 1 : 0); if (x > w - rr - 3) v = 1; p.set(x, y, R[v]); } }
-  const r = new Rng(s); for (let k = 0; k < n; k++) { for (const x of [9, w - 11]) { const y = Math.round((k + 0.5) * ph); p.rect(x, y - 1, 3, 3, P.iron[1]); p.set(x, y - 1, P.iron[4]); p.set(x + 1, y + 2, R[1]); } if (r.chance(0.8)) { const x = r.int(24, Math.max(25, w - 30)), y = Math.round((k + r.range(0.3, 0.7)) * ph); p.ellipse(x, y, 4, 2, R[2]); p.ellipse(x, y, 2, 1, R[1]); } }
+  const r = new Rng(s); for (let k = 0; k < n; k++) { for (const x of o.nail === false ? [] : [6, w - 9]) { const y = Math.round((k + 0.5) * ph); p.rect(x, y - 1, 3, 3, P.iron[1]); p.set(x, y - 1, P.iron[4]); p.set(x + 1, y + 2, R[1]); } if (!o.n && r.chance(0.8)) { const x = r.int(24, Math.max(25, w - 30)), y = Math.round((k + r.range(0.3, 0.7)) * ph); p.ellipse(x, y, 4, 2, R[2]); p.ellipse(x, y, 2, 1, R[1]); } }
   p.outline(INK, 0.85); return p;
 }
 export function slab(w, h, o = {}) { // a headstone, round-shouldered, leaning on its moss
   const p = new Px(w, h), R = P.stone, s = o.seed || 6, r = Math.min(26, w * 0.16);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = Math.min(x, w - 1 - x); if (y < r && dx < r) { const a = (r - dx) / r, b = (r - y) / r; if (a * a + b * b > 1) continue; } if (gnoise(x * 0.12, y * 0.12, s) > 0.62 && (dx < 3 || y < 3)) continue; const n = fbm(x * 0.04, y * 0.05, s + 1, 3); let v = n > 0.2 ? 5 : n < -0.24 ? 3 : 4; if (dx < 2 && x < w / 2) v = 6; if (dx < 3 && x > w / 2) v = 2; if (y < 2) v = 6; if (h - y < 4) v = 2; p.set(x, y, R[v]); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = Math.min(x, w - 1 - x); if (y < r && dx < r) { const a = (r - dx) / r, b = (r - y) / r; if (a * a + b * b > 1) continue; } if (gnoise(x * 0.12, y * 0.12, s) > 0.62 && (dx < 3 || y < 3)) continue; const n = fbm(x * 0.04, y * 0.05, s + 1, 3); let v = n > 0.2 ? 5 : n < -0.24 ? 3 : 4, c = 0; if (dx < 2 && x < w / 2) v = 6; else if (dx < 3 && x > w / 2) v = 2; else if (y < 2) v = 6; else if (h - y < 4) v = 2; else if (v !== 4) c = mix(R[4], R[v], 0.34); p.set(x, y, c || R[v]); }
   const q = new Rng(s); for (let i = 0; i < 5; i++) { let x = q.int(8, w - 9), y = q.int(10, h - 14); for (let k = q.int(5, 12); k > 0; k--) { p.on(x, y, R[2]); p.on(x, y + 1, R[5]); x += q.int(0, 1) * (i & 1 ? 1 : -1); y += 1; } }
   for (let x = 0; x < w; x++) { const n = vnoise(x * 0.08, 3, s) * 16 + vnoise(x * 0.4, 5, s) * 4 - 6; for (let k = 0; k < n; k++) p.on(x, h - 1 - k, P.moss[k > n - 2 ? 4 : k > n - 4 ? 3 : 2]); }
   p.outline(INK, 0.85); return p;
@@ -122,26 +123,26 @@ export function shadow(ctx, x, y, w, h, a = 0.4) { ctx.globalAlpha = a; ctx.fill
 // ---------------------------------------------------------------- small brassware, wax and ink
 const wax = { o: P.madder[0], 1: P.madder[1], 2: P.madder[2], 3: P.madder[3], 4: P.madder[4], 5: P.madder[5] };
 export const SEAL_X = () => sprite('sealx', () => ascii(`
-.....oooooo......
-...oo333332oo....
-..o3344433332oo..
-.o344333333333o..
-.o34355333355321o
-o334351333115321o
-o3433511355113321
-o33333511511333 1
-o3333331511333321
-o233333511511332o
-o233335113351132o
-.o2335113333113o.
-.o233113333331 2o.
-.oo233333333332o.
-..o12223333222oo.
-...oo112222111o..
-.....oooooooo....`.replace(/ /g, '3'), wax));
+......ooooo......
+....oo33333oo....
+...o344433332o...
+..o34433333332o..
+.o3443333333321o.
+.o3433553335531o.
+o344331155355113o
+o343333115551133o
+o343333311511333o
+o333333355115533o
+o233335511511553o
+.o2335511333115o.
+.o23331133333112o
+..o233333333321o.
+...o2223333221oo.
+....oo1222211oo..
+......oooooo.....`.replace(/ /g, '3'), wax));
 const sealArt = (rows, R) => ascii(rows, { o: R[0], 1: R[1], 2: R[2], 3: R[3], 4: R[4] || R[3], 5: R[5] || R[4] || R[3] });
 export const SEAL = (name = 'madder') => sprite('seal' + name, () => { const R = P[name] || P.madder, p = new Px(19, 19); // a wax seal with a bell pressed into it
-  for (let y = 0; y < 19; y++) for (let x = 0; x < 19; x++) { const a = Math.atan2(y - 9, x - 9), d = Math.hypot(x - 9, y - 9), rr = 8.2 + Math.sin(a * 3 + 1) * 0.7 + Math.sin(a * 5 + 2) * 0.5; if (d > rr) continue; const u = (x - 9 + (y - 9)) / 12; let v = d > rr - 1.6 ? (u < -0.1 ? 4 : 1) : d > rr - 2.8 ? (u < 0 ? 2 : 3) : 2; p.set(x, y, shade(R, v)); }
+  for (let y = 0; y < 19; y++) for (let x = 0; x < 19; x++) { const a = Math.atan2(y - 9, x - 9), d = Math.hypot(x - 9, y - 9), rr = 8.1 + Math.sin(a * 4 + 0.9) * 0.45; if (d > rr) continue; const u = (x - 9 + (y - 9)) / 12; let v = d > rr - 1.6 ? (u < -0.1 ? 4 : 1) : d > rr - 2.8 ? (u < 0 ? 2 : 3) : 2; p.set(x, y, shade(R, v)); }
   p.blit(sealArt(`
 ...oo...
 ..o44o..
@@ -151,6 +152,22 @@ export const SEAL = (name = 'madder') => sprite('seal' + name, () => { const R =
 o333334o
 oooooooo
 ...44...`.replace(/o/g, '1'), R), 6, 5); p.outline(INK, 0.6); return p; });
+// the bell on the penny stamps
+export const BELLET = () => sprite('bellet', () => ascii(`
+......oo......
+.....o55o.....
+.....o44o.....
+....oooooo....
+...o444332o...
+..o54433322o..
+..o54433321o..
+..o54433321o..
+..o54433321o..
+.o5444333221o.
+o544443332211o
+oooooooooooooo
+.....o42o.....
+......oo......`, { o: INK, 1: P.verdi[1], 2: P.verdi[2], 3: P.verdi[3], 4: P.verdi[4], 5: P.verdi[5] }));
 // the printer's hand that points at whatever you are about to do
 export const HAND = () => sprite('hand', () => ascii(`
 .......oo.......
@@ -295,18 +312,18 @@ o.........o.
 ............
 ............`,
   skills: `
-.....oo.....
-....o..o....
-....o..o....
-.ooooooooo..
-o..oo..oo.o.
-o..o....o.o.
-.oo.o..o.oo.
-...o.oo.o...
-...o.oo.o...
+....oooo....
+..oo....oo..
+..o.oooo.o..
+.o.oo..oo.o.
+.o.o....o.o.
+.o.oo..oo.o.
+..o.oooo.o..
+..oo....oo..
+...oooooo...
 ..oo.oo.oo..
-.oo..oo..oo.
-............`,
+..o.o..o.o..
+..oo....oo..`,
   log: `
 .........oo.
 ........o.o.

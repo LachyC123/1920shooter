@@ -16,7 +16,7 @@ export class Overlay {
   wall(x, y, w, h, t) { this.walls.push({ x, y, w, h, t }); return this; }
   floor(x, y, w, h, t) { this.floors.push({ x, y, w, h, t }); return this; }
   room(x, y, rx, ry = rx, sq = 0) { this.rooms.push({ x, y, rx, ry, sq }); return this; }
-  tunnel(pts, w) { const L = smoothLine(pts, 3); for (let i = 0; i < L.length - 1; i++) this.tunnels.push([L[i][0], L[i][1], L[i + 1][0], L[i + 1][1], w]); return this; }
+  tunnel(pts, w) { const L = smoothLine(pts, 3); for (let i = 0; i < L.length - 1; i++) this.tunnels.push([L[i][0], L[i][1], L[i + 1][0], L[i + 1][1], w + (this.z ? 0.3 : 0)]); return this; }
   // objects take tile coordinates for authoring convenience
   add(s, tx, ty, o = {}) { const e = { s, x: Math.round(tx * 16), y: Math.round(ty * 16), v: 0, ...o }; this.objs.push(e); return e; }
   build(id, tx, ty, o) { const b = { id, x: Math.round(tx * 16), y: Math.round(ty * 16), ...o }; this.buildings.push(b); return b; }

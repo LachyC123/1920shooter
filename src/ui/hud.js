@@ -1,5 +1,5 @@
 // What is on screen while you are walking: as little as possible. Everything here fades out when it has nothing to say.
-import { text, measure, wrap, fit } from './font.js';
+import { text, measure, wrap, fit, even } from './font.js';
 import * as S from './skin.js';
 import { itemIcon, rarityFrame } from '../art/items.js';
 import { ITEMS } from '../data/items.js';
@@ -86,7 +86,7 @@ function face(h, six, w) { // painted fresh for each tenth of an hour, then kept
   return p;
 }
 export function drawClock(ctx, W, g) {
-  const s = g.s, h = safe(() => g.hour(), (s.t / 60) % 24), w = safe(() => g.weatherNow().kind, 'clear'), six = seasonIx(s), x = W - 37, y = 2, t = clock(h), tw = measure('12:00 pm') + 12;
+  const s = g.s, h = safe(() => g.hour(), (s.t / 60) % 24), w = safe(() => g.weatherNow().kind, 'clear'), six = seasonIx(s), x = W - 37, y = 2, t = clock(h), tw = measure('12:00 pm') + 16;
   S.panel(ctx, 'label', x - tw + 6, y + 10, tw + 4, 17, { seed: 7 }); text(ctx, t, x - 3, y + 15, K.ink, { align: 'right' });
   S.img(ctx, S.cached('face' + Math.floor(h * 5) + six + w, () => face(Math.floor(h * 5) / 5, six, w)), x + 4, y + 7); S.img(ctx, RIM(), x, y); S.img(ctx, sprig(six), x - 3, y + 26);
 }
@@ -112,7 +112,7 @@ export class Hud {
   }
   purse(ctx, W, dt) {
     const c = this.g.s.p.coins; if (this.coins === null) this.coins = c; if (c !== this.coins) { this.coinD = (this.coinT > 0 ? this.coinD : 0) + c - this.coins; this.coins = c; this.coinT = 3; } if (this.coinT <= 0) return; this.coinT -= dt;
-    const d = (this.coinD > 0 ? '+' : '') + this.coinD, n = String(c), w = measure(n) + measure(d) + 26, x = W - w - 4, y = 42 + (this.coinT < 0.2 ? -2 : 0); ctx.globalAlpha = Math.min(1, this.coinT / 0.3); S.panel(ctx, 'label', x, y, w, 16, { seed: 4 }); S.img(ctx, S.PENNY(), x + 5, y + 4); text(ctx, n, x + 16, y + 5, K.ink); text(ctx, d, x + 20 + measure(n), y + 5, this.coinD > 0 ? K.green : K.red); ctx.globalAlpha = 1;
+    const d = (this.coinD > 0 ? '+' : '') + this.coinD, n = String(c), w = measure(n) + measure(d) + 26, x = W - w - (this.ui.touch ? 30 : 4), y = 42 + (this.coinT < 0.2 ? -2 : 0); ctx.globalAlpha = Math.min(1, this.coinT / 0.3); S.panel(ctx, 'label', x, y, w, 16, { seed: 4 }); S.img(ctx, S.PENNY(), x + 5, y + 4); text(ctx, n, x + 16, y + 5, K.ink); text(ctx, d, x + 20 + measure(n), y + 5, this.coinD > 0 ? K.green : K.red); ctx.globalAlpha = 1;
   }
   pocketBox(W, H) { const w = 4 * 20 + 8; return { x: this.ui.touch ? (W - w) >> 1 : 5, y: H - 29, w, h: 25 }; }
   pockets(ctx, W, H) {
@@ -125,17 +125,17 @@ export class Hud {
   slips(ctx, W, H, dt) { // toasts: little receipts, newest at the bottom
     const left = this.ui.touch; let y = left ? 30 : 62; this.toasts = this.toasts.filter((q) => (q.age += dt) < 4.4 + q.t.length * 0.02);
     for (const q of this.toasts.slice(-5)) {
-      const ic = q.icon && ITEMS[q.icon], glyph = { quest: 'matters', skill: 'skills', bad: 'rumours', note: 'log' }[q.kind], L = wrap(q.t + (q.n > 1 ? ` (x${q.n})` : ''), Math.min(150, W - 90)).slice(0, 4), tw = Math.max(...L.map((l) => measure(l))), w = tw + (ic || glyph ? 26 : 14), h = Math.max(20, L.length * 11 + 8), life = 4.4 + q.t.length * 0.02, a = Math.min(1, q.age / 0.16), z = Math.min(1, (life - q.age) / 0.3); if (q.y === null) q.y = y; q.y += Math.sign(y - q.y) * Math.min(Math.abs(y - q.y), dt * 120);
+      const ic = q.icon && ITEMS[q.icon], glyph = { quest: 'matters', skill: 'skills', bad: 'rumours', note: 'log' }[q.kind], L = wrap(q.t + (q.n > 1 ? ` (x${q.n})` : ''), Math.min(150, W - 90)).slice(0, 4), tw = Math.max(...L.map((l) => measure(l))), w = tw + (ic || glyph ? 30 : 16), h = Math.max(20, L.length * 11 + 8), life = 4.4 + q.t.length * 0.02, a = Math.min(1, q.age / 0.16), z = Math.min(1, (life - q.age) / 0.3); if (q.y === null) q.y = y; q.y += Math.sign(y - q.y) * Math.min(Math.abs(y - q.y), dt * 120);
       const off = Math.round((1 - a) ** 2 * (w + 8)) + Math.round((1 - z) ** 2 * (w + 8)), x = left ? 4 - off : W - w - 4 + off, yy = Math.round(q.y), bad = q.kind === 'bad', col = bad ? K.cream : K.ink; S.shadow(ctx, x, yy, w, h, 0.3); S.panel(ctx, 'paper', x, yy, w, h, { seed: S.seedOf(q.t) % 7 + 1, tone: bad ? 'red' : 'fresh', fox: 0, round: 1 });
       if (ic) S.img(ctx, itemIcon(q.icon), x + 4, yy + ((h - 16) >> 1)); else if (glyph) S.img(ctx, S.icon(glyph, bad ? K.cream : q.kind === 'quest' ? K.red : q.kind === 'skill' ? K.gold : K.soft), x + 6, yy + ((h - 12) >> 1)); L.forEach((l, i) => text(ctx, l, x + (ic || glyph ? 22 : 7), yy + ((h - L.length * 11) >> 1) + 2 + i * 11, col)); y += h + 3;
     }
   }
   card(ctx, W, H, dt) { // a place name, franked
-    const c = this.cards[0]; if (!c) return; const was = c.t; c.t += dt; const hold = c.big ? 4.4 : 3, F = { font: 'display', track: c.big ? 2 : 0 }, room = W - 34, name = measure(c.title, F) > room - (c.big ? 40 : 30) ? wrap(c.title, room - 40, F) : [c.title], sub = c.sub ? wrap(c.sub, Math.min(room - 30, 240)) : [];
+    const c = this.cards[0]; if (!c) return; const was = c.t; c.t += dt; const hold = c.big ? 4.4 : 3, F = { font: 'display', track: c.big ? 2 : 0 }, edge = this.ui.touch && W < 330 ? 28 : 0, room = W - 34 - edge, name = measure(c.title, F) > room - (c.big ? 40 : 30) ? wrap(c.title, room - 40, F) : [c.title], sub = c.sub ? even(c.sub, Math.min(room - 30, 250)) : [];
     if (c.t > hold + 0.5) { this.cards.shift(); return; } if (was === 0) this.ui.sfx('ui_open'); if (was < 0.44 && c.t >= 0.44) this.ui.sfx('hit_wood', { pitch: 0.65, vol: 0.5 });
-    const tw = Math.max(...name.map((l) => measure(l, F)), ...sub.map((l) => measure(l)), 40), pad = c.big ? 24 : 16, w = Math.min(W - 8, tw + pad * 2 + (c.big ? 14 : 20)), h = name.length * 16 + sub.length * 11 + (c.big ? 24 : 14), inn = Math.min(1, c.t / 0.2), y0 = Math.round(H * (c.big ? 0.15 : 0.12)), shake = c.t > 0.44 && c.t < 0.52 && !this.ui.calm ? 1 : 0, x = ((W - w) >> 1) + shake, y = Math.max(W < 330 ? 44 : 12, y0) - Math.round((1 - inn) ** 2 * (y0 + h)) + shake;
+    const tw = Math.max(...name.map((l) => measure(l, F)), ...sub.map((l) => measure(l)), 40), pad = c.big ? 24 : 16, w = Math.min(W - 8 - edge, tw + pad * 2 + (c.big ? 30 : 20)), h = name.length * 16 + sub.length * 11 + (c.big ? 24 : 14), inn = Math.min(1, c.t / 0.2), y0 = Math.round(H * (c.big ? 0.15 : 0.12)), shake = c.t > 0.44 && c.t < 0.52 && !this.ui.calm ? 1 : 0, x = ((W - edge - w) >> 1) + shake, y = Math.max(W < 330 ? 44 : 12, y0) - Math.round((1 - inn) ** 2 * (y0 + h)) + shake;
     ctx.globalAlpha = Math.max(0, Math.min(1, Math.ceil((hold + 0.5 - c.t) / 0.5 * 5) / 5)); S.shadow(ctx, x, y, w, h, 0.35); S.panel(ctx, 'paper', x, y, w, h, { seed: S.seedOf(c.title), fox: 1 }); if (c.big) { const n = Math.floor((w - 8) / 8); for (let i = 0; i < n; i++) { S.rect(ctx, x + 5 + i * 8, y + 3, 4, 2, i % 2 ? K.blue : K.wax); S.rect(ctx, x + 5 + i * 8, y + h - 5, 4, 2, i % 2 ? K.blue : K.wax); } }
-    let yy = y + (c.big ? 11 : 6); const cx = x + (w >> 1) - (c.big ? 4 : 8); for (const l of name) { text(ctx, l, cx, yy, K.ink, { ...F, align: 'center' }); yy += 16; } for (const l of sub) { text(ctx, l, cx, yy + 1, K.soft, { align: 'center' }); yy += 11; }
+    let yy = y + (c.big ? 11 : 6); const cx = x + (w >> 1) - 8; for (const l of name) { text(ctx, l, cx, yy, K.ink, { ...F, align: 'center' }); yy += 16; } for (const l of sub) { text(ctx, l, cx, yy + 1, K.soft, { align: 'center' }); yy += 11; }
     if (c.t > 0.38) { const land = c.t >= 0.44, m = S.PMARK(P.madder[3], c.big ? { r: 14, bars: 24, seed: S.seedOf(c.title) } : { r: 9, bars: 12, seed: S.seedOf(c.title) }), mx = x + w - m.w + (c.big ? 4 : 4), my = y + h - m.h + 6 - (land ? 0 : 7); const al = ctx.globalAlpha; ctx.globalAlpha = al * (land ? 0.82 : 0.45); S.img(ctx, m, mx, my); ctx.globalAlpha = al; if (land && c.t < 0.7) for (const [a, b] of [[-3, 4], [m.w - 6, -2], [8, m.h + 1], [m.w >> 1, -3]]) S.rect(ctx, mx + a, my + b, 1, 1, P.madder[3]); }
     ctx.globalAlpha = 1;
   }
