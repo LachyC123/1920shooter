@@ -10,7 +10,7 @@ import { underChunk } from './underground.js';
 import { house } from '../art/build.js';
 
 // Deterministic chunk generation. generate(z, cx, cy) -> everything needed to show and simulate one chunk.
-export const GEN_VERSION = 4;
+export const GEN_VERSION = 5;
 const RANK = [0, 1, 3, 2, 4, 5, 5]; // where two road surfaces meet, the better one wins
 export class WorldGen {
   constructor(seed = 1920, season = 'summer') {
@@ -88,7 +88,7 @@ export class WorldGen {
   groundMat(R, x, y, fr, h, w, season) { const n = vnoise(x * 0.075, y * 0.075, this.seed + 250), n2 = vnoise(x * 0.021, y * 0.021, this.seed + 251); if (R.snow > 0.5 && h > 2.2 + n * 1.5 && R.id !== 'frozen') return G.SNOW; if (n > 0.9 - R.elev * 0.1 && fr < 0.5) return R.bare; if (h > 3.4 && n > 0.55 && R.id !== 'frozen') return G.ROCK; if (fr > 0.46) return R.wild === G.FOREST && n2 > 0.62 ? G.LITTER : R.wild; if (R.id === 'amberlow' && n2 > 0.58) return G.MEADOW; if (w < 2.2 && R.moist > 0.5 && R.water === WP.river && n > 0.4 && R.temp > 0.2) return R.id === 'silent' ? R.ground : G.MARSH; return R.ground; }
   snowAt(R, cx, cy, season) { const t = this.m.temp[this.m.i(cx, cy)]; let s = R.snow * (0.6 + Math.max(0, this.m.elev[this.m.i(cx, cy)] - 0.6) * 2); if (season === 'winter') s = Math.max(s, smooth(0.72, 0.4, t) * 0.82); if (season === 'spring' || season === 'autumn') s *= 0.8; if (season === 'summer') s *= 0.55; return R.id === 'frozen' ? 1 : clamp(s, 0, 1); }
   building(ch, b, claim, season, snow) {
-    const o = { id: b.id, x: b.x, y: b.y, kind: b.kind, title: b.title, owner: b.owner, land: b.land, locked: b.locked, lit: b.lit, door: null };
+    const o = { id: b.id, x: b.x, y: b.y, kind: b.kind, title: b.title, owner: b.owner, land: b.land, locked: b.locked, lit: b.lit, door: null, v: b.v || 0, use: b.use, data: b.data, abandoned: b.abandoned, seed: b.seed, from: b.from };
     if (b.spec) { const h = house({ ...b.spec, snow: Math.max(b.spec.snow || 0, snow > 0.3 ? snow * 0.8 : 0) }); Object.assign(o, { px: h.px, ax: h.ax, ay: h.ay, foot: h.foot, door: h.door, smoke: h.smoke, lights: h.lights }); claim.push([b.x - h.foot[0] / 2 - 10, b.y - h.foot[1] - 12, b.x + h.foot[0] / 2 + 10, b.y + 20]); }
     ch.buildings.push(o);
   }

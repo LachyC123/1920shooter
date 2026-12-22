@@ -68,7 +68,7 @@ export class Reader extends Win {
   foot(ctx, W, y, n) { if (!this.ui.touch && W > 330) this.hints(n > 1 ? [['E', this.at + 1 < n ? 'Turn the page' : 'Put it back'], ['Esc', 'Close']] : [['E', 'Done']], W >> 1, y + 7); }
   letter(ctx, W, H) {
     const w = Math.min(222, W - 14), m = 18, tw = w - m * 2, rowsMax = Math.floor((H - 110) / 11), hd = this.headRows(tw - 40), all = this.src.reduce((a, p) => Math.max(a, wrap(p, tw).length), 0); this.per = 1; const rows = Math.min(rowsMax, Math.max(8, all + hd.rows)), pg = this.flow(tw, rows, hd.rows), h = rows * 11 + 62, x = (W - w) >> 1, y = Math.max(8, (H - h) >> 1) - 4;
-    S.shadow(ctx, x, y, w, h); S.panel(ctx, 'paper', x, y, w, h, { seed: S.seedOf(this.d.title || 'l'), fold: [0.34, 0.67], fox: 2, ear: 1 }); const n = this.arrows(x, y, w, h), q = pg[this.at]; ctx.globalAlpha = 0.75; S.img(ctx, S.PMARK(P.madder[3], { r: 13, bars: 22, seed: 5 }), x + w - 60, y + 9); ctx.globalAlpha = 1;
+    S.shadow(ctx, x, y, w, h); S.panel(ctx, 'paper', x, y, w, h, { seed: S.seedOf(this.d.title || 'l'), fold: [0.34, 0.67], fox: 2, ear: 1 }); const n = this.arrows(x, y, w, h), q = pg[this.at]; ctx.globalAlpha = 0.75; if (!this.at) S.img(ctx, S.PMARK(P.madder[3], { r: 13, bars: 22, seed: 5 }), x + w - 60, y + 9); ctx.globalAlpha = 1;
     let ty = y + 18; if (q.title && (hd.t.length || this.d.by)) { hd.t.forEach((l) => { text(ctx, l, x + m, ty, K.ink, { font: 'display' }); ty += 16; }); if (this.d.by) { text(ctx, this.d.by, x + m, ty, K.soft); ty += 11; } ty = Math.max(ty + 8, y + 46); } q.lines.forEach((l, j) => text(ctx, l, x + m, ty + j * 11, P.woad[1])); this.more(x + (w >> 1), y + h - 15, n); this.foot(ctx, W, y + h, n); this.seal(x + w - 12, y - 7);
   }
   notice(ctx, W, H) {
